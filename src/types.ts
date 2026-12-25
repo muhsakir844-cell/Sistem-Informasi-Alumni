@@ -8,6 +8,7 @@ export type AppRoute =
   | 'pengguna'
   | 'backup_restore'
   | 'audit_log'
+  | 'pengaturan_lembaga'
   | 'profil_saya';
 
 export type UserRole =
@@ -168,6 +169,26 @@ export interface BackupEntry {
   actorNama: string;
   jumlahAlumni: number;
   ukuranKb: number;
+}
+
+export interface InstitutionSettings {
+  namaYayasan: string;
+  namaLembaga: string;
+  namaSingkat: string;
+  tagline: string;
+  nspp: string;
+  alamat: string;
+  kabupatenKota: string;
+  provinsi: string;
+  kodePos: string;
+  telepon: string;
+  email: string;
+  website: string;
+  jabatanPenandatangan: string;
+  namaPenandatangan: string;
+  niyPenandatangan: string;
+  kotaCetak: string;
+  logoUrl?: string;
 }
 
 export interface ToastMessage {

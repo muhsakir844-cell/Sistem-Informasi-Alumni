@@ -8,7 +8,7 @@ import {
   RotateCcw,
   Server,
 } from 'lucide-react';
-import { AlumniRecord, AppUser, BackupEntry, MasterDataStore } from '../types';
+import { AlumniRecord, AppUser, BackupEntry, InstitutionSettings, MasterDataStore } from '../types';
 import { formatDateTimeID } from '../utils/security';
 import {
   downloadTextFile,
@@ -20,6 +20,7 @@ interface BackupRestoreViewProps {
   alumni: AlumniRecord[];
   masterData: MasterDataStore;
   users: AppUser[];
+  institution: InstitutionSettings;
   backups: BackupEntry[];
   onCreateBackup: (fileName: string, sizeKb: number) => void;
   onRestoreData: (
@@ -27,6 +28,7 @@ interface BackupRestoreViewProps {
       alumni: AlumniRecord[];
       masterData: MasterDataStore;
       users?: AppUser[];
+      institution?: InstitutionSettings;
     },
     fileName: string
   ) => void;
@@ -38,12 +40,14 @@ interface PendingRestore {
   alumni: AlumniRecord[];
   masterData: MasterDataStore;
   users?: AppUser[];
+  institution?: InstitutionSettings;
 }
 
 export function BackupRestoreView({
   alumni,
   masterData,
   users,
+  institution,
   backups,
   onCreateBackup,
   onRestoreData,
@@ -54,12 +58,13 @@ export function BackupRestoreView({
 
   const handleDownloadBackup = () => {
     const payload = {
-      app: 'Buku Induk Digital Alumni - Pondok Pesantren Miftahul Ihsan',
-      version: '1.0',
+      app: `Buku Induk Digital Alumni - ${institution.namaLembaga}`,
+      version: '1.1',
       exportedAt: new Date().toISOString(),
       alumni,
       masterData,
       users,
+      institution,
     };
     const json = JSON.stringify(payload, null, 2);
     const sizeKb = Math.max(1, Math.round(new Blob([json]).size / 1024));
@@ -81,6 +86,7 @@ export function BackupRestoreView({
         alumni?: AlumniRecord[];
         masterData?: MasterDataStore;
         users?: AppUser[];
+        institution?: InstitutionSettings;
       };
       if (!Array.isArray(parsed.alumni) || !parsed.masterData) {
         notify('Format file backup tidak valid atau tidak lengkap.', 'error');
@@ -91,6 +97,7 @@ export function BackupRestoreView({
         alumni: parsed.alumni,
         masterData: parsed.masterData,
         users: Array.isArray(parsed.users) ? parsed.users : undefined,
+        institution: parsed.institution,
       });
     } catch {
       notify('Gagal membaca file JSON backup.', 'error');
@@ -106,6 +113,7 @@ export function BackupRestoreView({
         alumni: pendingRestore.alumni,
         masterData: pendingRestore.masterData,
         users: pendingRestore.users,
+        institution: pendingRestore.institution,
       },
       pendingRestore.fileName
     );

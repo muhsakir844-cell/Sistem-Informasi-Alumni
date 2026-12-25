@@ -1,12 +1,26 @@
 interface PesantrenLogoProps {
   className?: string;
   variant?: 'gold' | 'dark' | 'light';
+  logoUrl?: string;
+  alt?: string;
 }
 
 export function PesantrenLogo({
   className = 'h-10 w-10',
   variant = 'gold',
+  logoUrl,
+  alt = 'Logo Lembaga',
 }: PesantrenLogoProps) {
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt={alt}
+        className={`${className} rounded-md object-contain`}
+      />
+    );
+  }
+
   const strokeMain =
     variant === 'gold' ? '#C7A348' : variant === 'light' ? '#FFFFFF' : '#14532D';
   const strokeAccent =

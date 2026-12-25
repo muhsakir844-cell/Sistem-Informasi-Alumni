@@ -17,12 +17,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlumniRecord, TracerStatus } from '../types';
+import { AlumniRecord, InstitutionSettings, TracerStatus } from '../types';
 import { exportTracerStudyToExcel } from '../utils/excelHelper';
 import { generateId } from '../utils/security';
 
 interface TracerStudyViewProps {
   alumni: AlumniRecord[];
+  institution: InstitutionSettings;
   onUpdateAlumni: (updated: AlumniRecord, summary: string) => void;
   notify: (text: string, type?: 'success' | 'info' | 'error') => void;
 }
@@ -36,7 +37,12 @@ const CATEGORIES: { key: TracerStatus; short: string; color: string }[] = [
   { key: 'Belum Bekerja', short: 'Belum Bekerja', color: '#8C958D' },
 ];
 
-export function TracerStudyView({ alumni, onUpdateAlumni, notify }: TracerStudyViewProps) {
+export function TracerStudyView({
+  alumni,
+  institution,
+  onUpdateAlumni,
+  notify,
+}: TracerStudyViewProps) {
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [historyTarget, setHistoryTarget] = useState<AlumniRecord | null>(null);
   const [newJob, setNewJob] = useState({
@@ -173,7 +179,7 @@ export function TracerStudyView({ alumni, onUpdateAlumni, notify }: TracerStudyV
       {/* Print-only Heading */}
       <div className="hidden print:block border-b-2 border-[#14532D] pb-3">
         <h2 className="font-serif text-xl font-bold text-[#0E3A20]">
-          Laporan Tracer Study Alumni — Pondok Pesantren Miftahul Ihsan
+          Laporan Tracer Study Alumni — {institution.namaLembaga}
         </h2>
         <p className="text-xs text-[#556056]">Total Responden: {filtered.length} Alumni</p>
       </div>

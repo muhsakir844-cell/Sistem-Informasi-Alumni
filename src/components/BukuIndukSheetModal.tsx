@@ -1,10 +1,11 @@
 import { CreditCard, Pencil, Printer, X } from 'lucide-react';
-import { AlumniRecord } from '../types';
+import { AlumniRecord, InstitutionSettings } from '../types';
 import { formatTanggalID, getInitials } from '../utils/security';
 import { PesantrenLogo } from './PesantrenLogo';
 
 interface BukuIndukSheetModalProps {
   record: AlumniRecord | null;
+  institution: InstitutionSettings;
   onClose: () => void;
   onEdit?: (record: AlumniRecord) => void;
   onOpenCard?: (record: AlumniRecord) => void;
@@ -46,6 +47,7 @@ function SectionBlock({ code, title, children }: { code: string; title: string; 
 
 export function BukuIndukSheetModal({
   record,
+  institution,
   onClose,
   onEdit,
   onOpenCard,
@@ -124,16 +126,26 @@ export function BukuIndukSheetModal({
             {/* Official Letterhead */}
             <header className="mb-5 border-b-2 border-[#14532D] pb-4">
               <div className="flex items-center gap-4">
-                <PesantrenLogo className="h-16 w-16 shrink-0" variant="dark" />
+                <PesantrenLogo
+                  className="h-16 w-16 shrink-0"
+                  variant="dark"
+                  logoUrl={institution.logoUrl}
+                  alt={institution.namaLembaga}
+                />
                 <div className="min-w-0 flex-1 text-center sm:text-left">
-                  <p className="text-[11px] font-semibold tracking-wider text-[#B08D3B] uppercase">
-                    Yayasan Pondok Pesantren Miftahul Ihsan
-                  </p>
-                  <h2 className="font-serif text-xl font-bold tracking-tight text-[#0E3A20] sm:text-2xl">
-                    PONDOK PESANTREN MIFTAHUL IHSAN
+                  {institution.namaYayasan && (
+                    <p className="text-[11px] font-semibold tracking-wider text-[#B08D3B] uppercase">
+                      {institution.namaYayasan}
+                    </p>
+                  )}
+                  <h2 className="font-serif text-xl font-bold tracking-tight text-[#0E3A20] uppercase sm:text-2xl">
+                    {institution.namaLembaga}
                   </h2>
                   <p className="text-[11px] text-[#556056]">
-                    Sekretariat & Arsip Buku Induk Alumni · Portal Resmi: alumni.miftahulihsan.sch.id
+                    {[institution.alamat, institution.kabupatenKota, institution.provinsi]
+                      .filter(Boolean)
+                      .join(', ')}
+                    {institution.website ? ` · ${institution.website}` : ''}
                   </p>
                 </div>
               </div>
@@ -276,14 +288,22 @@ export function BukuIndukSheetModal({
                 <p className="mt-1 font-semibold underline">{record.namaLengkap}</p>
               </div>
               <div>
-                <p className="text-[#556056]">Mengetahui,</p>
+                <p className="text-[#556056]">
+                  {institution.kotaCetak || institution.kabupatenKota || 'Kota'},{' '}
+                  {formatTanggalID(new Date().toISOString())}
+                </p>
                 <p className="mt-0.5 font-medium text-[#171D18]">
-                  Sekretariat Buku Induk Alumni
+                  {institution.jabatanPenandatangan || 'Sekretariat Buku Induk Alumni'}
                 </p>
                 <div className="mx-auto mt-10 h-0.5 w-44 bg-[#171D18]" />
                 <p className="mt-1 font-semibold text-[#14532D]">
-                  Pondok Pesantren Miftahul Ihsan
+                  {institution.namaPenandatangan || institution.namaLembaga}
                 </p>
+                {institution.niyPenandatangan && (
+                  <p className="font-mono text-[10px] text-[#556056]">
+                    {institution.niyPenandatangan}
+                  </p>
+                )}
               </div>
             </div>
           </article>

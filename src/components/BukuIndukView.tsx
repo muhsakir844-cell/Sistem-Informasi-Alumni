@@ -8,6 +8,7 @@ import {
   Eye,
   Pencil,
   Plus,
+  Printer,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ interface BukuIndukViewProps {
   onViewSheet: (record: AlumniRecord) => void;
   onViewCard: (record: AlumniRecord) => void;
   onToggleVerify: (record: AlumniRecord) => void;
+  onPrintReport: (records: AlumniRecord[], filterSummary: string) => void;
 }
 
 type SortKey = 'namaLengkap' | 'nia' | 'tahunKelulusan' | 'angkatan';
@@ -38,6 +40,7 @@ export function BukuIndukView({
   onViewSheet,
   onViewCard,
   onToggleVerify,
+  onPrintReport,
 }: BukuIndukViewProps) {
   const [search, setSearch] = useState('');
   const [filterAngkatan, setFilterAngkatan] = useState('');
@@ -151,6 +154,18 @@ export function BukuIndukView({
       filterGender
   );
 
+  const filterSummary = [
+    filterAngkatan,
+    filterTahun ? `Lulus ${filterTahun}` : '',
+    filterProvinsi,
+    filterPendidikan,
+    filterPekerjaan,
+    filterGender,
+    search.trim() ? `Cari "${search.trim()}"` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   const selectCls =
     'rounded-md border border-[#CBD3C4] bg-white px-2.5 py-2 text-xs text-[#171D18] focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15';
 
@@ -172,7 +187,7 @@ export function BukuIndukView({
               className="w-full rounded-md border border-[#CBD3C4] bg-white py-2 pr-3 pl-9 text-sm text-[#171D18] placeholder:text-[#7A847B] focus:border-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#14532D]/15"
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {hasFilters && (
               <button
                 type="button"
@@ -182,6 +197,14 @@ export function BukuIndukView({
                 Reset Filter
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => onPrintReport(filtered, filterSummary)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#14532D] hover:bg-[#14532D]/5"
+            >
+              <Printer className="h-4 w-4" />
+              Cetak PDF
+            </button>
             <button
               type="button"
               onClick={onAdd}

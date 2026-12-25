@@ -2,6 +2,7 @@ import {
   AlumniRecord,
   AppUser,
   AuditLogEntry,
+  InstitutionSettings,
   MasterDataStore,
 } from '../types';
 import { fallbackDigest } from '../utils/security';
@@ -787,3 +788,23 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
     deskripsi: 'Membuat cadangan penuh database alumni (10 catatan induk).',
   },
 ];
+
+export const INITIAL_INSTITUTION_SETTINGS: InstitutionSettings = {
+  namaYayasan: 'Yayasan Pondok Pesantren Miftahul Ihsan',
+  namaLembaga: 'Pondok Pesantren Miftahul Ihsan',
+  namaSingkat: 'Miftahul Ihsan',
+  tagline: 'Menyambung Silaturahmi, Menguatkan Ukhuwah, Membangun Generasi.',
+  nspp: '510033190042',
+  alamat: 'Jl. Raya Pesantren No. 12, Desa Kaliputu',
+  kabupatenKota: 'Kab. Kudus',
+  provinsi: 'Jawa Tengah',
+  kodePos: '59312',
+  telepon: '0812-3456-7890',
+  email: 'sekretariat@miftahulihsan.sch.id',
+  website: 'alumni.miftahulihsan.sch.id',
+  jabatanPenandatangan: 'Sekretariat Buku Induk Alumni',
+  namaPenandatangan: 'KH. Ahmad Fauzi, M.Pd.',
+  niyPenandatangan: 'NIY. 19850101 201001 1 001',
+  kotaCetak: 'Kudus',
+  logoUrl: undefined,
+};

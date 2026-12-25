@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { AppUser } from '../types';
+import { AppUser, InstitutionSettings } from '../types';
 import { verifyPassword } from '../utils/security';
 import { PesantrenLogo } from './PesantrenLogo';
 
 interface LoginViewProps {
   users: AppUser[];
+  institution: InstitutionSettings;
   onLoginSuccess: (user: AppUser) => void;
 }
 
@@ -15,7 +16,7 @@ const DEMO_HINTS = [
   { label: 'Alumni (Nadia)', user: 'MI-2014-0001', pass: 'alumni123' },
 ];
 
-export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
+export function LoginView({ users, institution, onLoginSuccess }: LoginViewProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -61,11 +62,18 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
       {/* Left Institutional Panel */}
       <div className="flex flex-col justify-between bg-[#0E3A20] px-8 py-12 text-white lg:col-span-5 lg:px-12">
         <div className="flex items-center gap-3.5">
-          <PesantrenLogo className="h-12 w-12 shrink-0" variant="gold" />
+          <PesantrenLogo
+            className="h-12 w-12 shrink-0"
+            variant="gold"
+            logoUrl={institution.logoUrl}
+            alt={institution.namaLembaga}
+          />
           <div>
-            <p className="font-serif text-xl font-semibold">Miftahul Ihsan</p>
+            <p className="font-serif text-xl font-semibold">
+              {institution.namaSingkat || institution.namaLembaga}
+            </p>
             <p className="font-mono text-xs text-[#C7A348]">
-              alumni.miftahulihsan.sch.id
+              {institution.website}
             </p>
           </div>
         </div>
@@ -75,11 +83,13 @@ export function LoginView({ users, onLoginSuccess }: LoginViewProps) {
             Sistem Informasi Administrasi
           </p>
           <h1 className="mt-3 font-serif text-3xl leading-tight font-semibold sm:text-4xl">
-            Buku Induk Digital Alumni Pondok Pesantren Miftahul Ihsan
+            Buku Induk Digital Alumni {institution.namaLembaga}
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#DCE5DD]">
-            “Menyambung Silaturahmi, Menguatkan Ukhuwah, Membangun Generasi.”
-          </p>
+          {institution.tagline && (
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#DCE5DD]">
+              “{institution.tagline}”
+            </p>
+          )}
         </div>
 
         <p className="text-xs text-[#DCE5DD]/70">

@@ -14,6 +14,7 @@ import {
   AppUser,
   AuditLogEntry,
   BackupEntry,
+  InstitutionSettings,
   MasterCategoryKey,
   MasterDataStore,
   MasterItem,
@@ -22,6 +23,7 @@ import {
 import {
   INITIAL_ALUMNI_RECORDS,
   INITIAL_AUDIT_LOGS,
+  INITIAL_INSTITUTION_SETTINGS,
   INITIAL_MASTER_DATA,
   INITIAL_USERS,
 } from './data/masterSeed';
@@ -34,12 +36,14 @@ import { MasterDataView } from './components/MasterDataView';
 import { BukuIndukView } from './components/BukuIndukView';
 import { AlumniFormWizard } from './components/AlumniFormWizard';
 import { BukuIndukSheetModal } from './components/BukuIndukSheetModal';
+import { AlumniReportPrintModal } from './components/AlumniReportPrintModal';
 import { AlumniCardView } from './components/AlumniCardView';
 import { ImportExportView } from './components/ImportExportView';
 import { TracerStudyView } from './components/TracerStudyView';
 import { UsersView } from './components/UsersView';
 import { BackupRestoreView } from './components/BackupRestoreView';
 import { AuditLogView } from './components/AuditLogView';
+import { InstitutionSettingsView } from './components/InstitutionSettingsView';
 
 const ROUTE_META: Record<AppRoute, { title: string; subtitle: string }> = {
   dashboard: {
@@ -81,6 +85,10 @@ const ROUTE_META: Record<AppRoute, { title: string; subtitle: string }> = {
   audit_log: {
     title: 'Audit Log Aktivitas',
     subtitle: 'Rekam jejak seluruh pengelolaan data, autentikasi, ekspor, dan backup sistem',
+  },
+  pengaturan_lembaga: {
+    title: 'Pengaturan Lembaga',
+    subtitle: 'Konfigurasi identitas pesantren, logo, alamat, kontak, dan tanda tangan dokumen PDF',
   },
 };
 
@@ -125,6 +133,10 @@ export default function App() {
     'bid_mi_backups_v1',
     []
   );
+  const [institution, setInstitution] = useLocalStorageState<InstitutionSettings>(
+    'bid_mi_lembaga_v1',
+    INITIAL_INSTITUTION_SETTINGS
+  );
   const [sessionUserId, setSessionUserId] = useLocalStorageState<string | null>(
     'bid_mi_session_user_id_v1',
     'usr-super'
@@ -137,6 +149,10 @@ export default function App() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<AlumniRecord | null>(null);
   const [sheetRecord, setSheetRecord] = useState<AlumniRecord | null>(null);
+  const [reportPrintState, setReportPrintState] = useState<{
+    records: AlumniRecord[];
+    filterSummary: string;
+  } | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -336,6 +352,7 @@ export default function App() {
       alumni: AlumniRecord[];
       masterData: MasterDataStore;
       users?: AppUser[];
+      institution?: InstitutionSettings;
     },
     fileName: string
   ) => {
@@ -343,6 +360,9 @@ export default function App() {
     setMasterData(payload.masterData);
     if (payload.users && payload.users.length > 0) {
       setUsers(payload.users);
+    }
+    if (payload.institution && payload.institution.namaLembaga) {
+      setInstitution(payload.institution);
     }
     logAction(
       'RESTORE',
@@ -356,7 +376,11 @@ export default function App() {
   if (!currentUser || showLogin) {
     return (
       <>
-        <LoginView users={users} onLoginSuccess={handleLoginSuccess} />
+        <LoginView
+          users={users}
+          institution={institution}
+          onLoginSuccess={handleLoginSuccess}
+        />
         <ToastStack toasts={toasts} onDismiss={(id) => setToasts((p) => p.filter((t) => t.id !== id))} />
       </>
     );
@@ -365,12 +389,17 @@ export default function App() {
   const meta = ROUTE_META[safeRoute];
   const isAlumniRole = currentUser.role === 'Alumni';
 
+  const openReportPrint = (records: AlumniRecord[], filterSummary: string) => {
+    setReportPrintState({ records, filterSummary });
+  };
+
   return (
     <>
       <SidebarShell
         activeRoute={safeRoute}
         onNavigate={(r) => setActiveRoute(r)}
         currentUser={currentUser}
+        institution={institution}
         onLogout={handleLogout}
         onSwitchAccount={() => setShowLogin(true)}
         pageTitle={meta.title}
@@ -404,6 +433,7 @@ export default function App() {
               setActiveRoute('kartu_alumni');
             }}
             onToggleVerify={handleToggleVerify}
+            onPrintReport={openReportPrint}
           />
         )}
 
@@ -526,7 +556,7 @@ export default function App() {
             alumni={alumni}
             masterData={masterData}
             onImportBatch={handleImportBatch}
-            onPrintReport={() => setActiveRoute('tracer_study')}
+            onPrintReport={openReportPrint}
             notify={notify}
           />
         )}
@@ -534,15 +564,33 @@ export default function App() {
         {safeRoute === 'kartu_alumni' && (
           <AlumniCardView
             alumni={isAlumniRole && ownAlumniRecord ? [ownAlumniRecord] : alumni}
+            institution={institution}
             selectedId={isAlumniRole && ownAlumniRecord ? ownAlumniRecord.id : selectedCardId}
             onSelectId={setSelectedCardId}
             isAlumniRole={isAlumniRole}
           />
         )}
 
+        {safeRoute === 'pengaturan_lembaga' && (
+          <InstitutionSettingsView
+            settings={institution}
+            onSave={(next) => {
+              setInstitution(next);
+              logAction(
+                'UBAH',
+                'Pengaturan Lembaga',
+                `Memperbarui profil & kop lembaga: ${next.namaLembaga}`
+              );
+              notify('Pengaturan lembaga berhasil disimpan dan diterapkan.');
+            }}
+            notify={notify}
+          />
+        )}
+
         {safeRoute === 'tracer_study' && (
           <TracerStudyView
             alumni={alumni}
+            institution={institution}
             onUpdateAlumni={(updated, summary) => {
               setAlumni((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
               logAction('UBAH', 'Tracer Study', summary);
@@ -568,6 +616,7 @@ export default function App() {
             alumni={alumni}
             masterData={masterData}
             users={users}
+            institution={institution}
             backups={backups}
             onCreateBackup={handleCreateBackup}
             onRestoreData={handleRestoreData}
@@ -595,6 +644,7 @@ export default function App() {
       {/* Formal Printable Sheet Modal */}
       <BukuIndukSheetModal
         record={sheetRecord}
+        institution={institution}
         onClose={() => setSheetRecord(null)}
         canEdit={Boolean(sheetRecord)}
         onEdit={(rec) => {
@@ -607,6 +657,15 @@ export default function App() {
           setSelectedCardId(rec.id);
           setActiveRoute('kartu_alumni');
         }}
+      />
+
+      {/* Printable Alumni List PDF Report Modal */}
+      <AlumniReportPrintModal
+        isOpen={Boolean(reportPrintState)}
+        onClose={() => setReportPrintState(null)}
+        records={reportPrintState?.records ?? []}
+        institution={institution}
+        filterSummary={reportPrintState?.filterSummary}
       />
 
       {/* Confirm Delete Modal */}

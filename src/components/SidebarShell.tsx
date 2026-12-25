@@ -10,17 +10,19 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { AppRoute, AppUser, UserRole } from '../types';
+import { AppRoute, AppUser, InstitutionSettings, UserRole } from '../types';
 import { PesantrenLogo } from './PesantrenLogo';
 
 interface SidebarShellProps {
   activeRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
   currentUser: AppUser;
+  institution: InstitutionSettings;
   onLogout: () => void;
   onSwitchAccount: () => void;
   pageTitle: string;
@@ -88,6 +90,13 @@ const NAV_ITEMS: NavItem[] = [
     section: 'Administrasi',
   },
   {
+    id: 'pengaturan_lembaga',
+    label: 'Pengaturan Lembaga',
+    icon: Settings,
+    roles: ['Super Administrator', 'Administrator'],
+    section: 'Administrasi',
+  },
+  {
     id: 'pengguna',
     label: 'Manajemen Pengguna',
     icon: Users,
@@ -114,6 +123,7 @@ export function SidebarShell({
   activeRoute,
   onNavigate,
   currentUser,
+  institution,
   onLogout,
   onSwitchAccount,
   pageTitle,
@@ -138,10 +148,15 @@ export function SidebarShell({
     <div className="flex h-full flex-col bg-[#0E3A20] text-[#ECF2EC]">
       {/* Brand Block */}
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <PesantrenLogo className="h-10 w-10 shrink-0" variant="gold" />
+        <PesantrenLogo
+          className="h-10 w-10 shrink-0"
+          variant="gold"
+          logoUrl={institution.logoUrl}
+          alt={institution.namaLembaga}
+        />
         <div className="min-w-0">
           <p className="truncate font-serif text-base font-semibold tracking-tight text-white">
-            Miftahul Ihsan
+            {institution.namaSingkat || institution.namaLembaga}
           </p>
           <p className="truncate text-[11px] text-[#C7A348]">
             Buku Induk Digital
@@ -292,12 +307,17 @@ export function SidebarShell({
         <footer className="print-hidden mt-auto border-t border-[#DFE3DA] bg-white px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-2 text-xs text-[#556056] sm:flex-row sm:items-center">
             <p>
-              Buku Induk Digital Alumni · Pondok Pesantren Miftahul Ihsan ·{' '}
-              <span className="font-mono">alumni.miftahulihsan.sch.id</span>
+              Buku Induk Digital Alumni · {institution.namaLembaga}
+              {institution.website ? (
+                <>
+                  {' · '}
+                  <span className="font-mono">{institution.website}</span>
+                </>
+              ) : null}
             </p>
-            <p className="italic">
-              “Menyambung Silaturahmi, Menguatkan Ukhuwah, Membangun Generasi.”
-            </p>
+            {institution.tagline && (
+              <p className="italic">“{institution.tagline}”</p>
+            )}
           </div>
         </footer>
       </div>

@@ -51,6 +51,10 @@
     size: A4 portrait;
     margin: 12mm;
   }
+  @page landscape-report {
+    size: A4 landscape;
+    margin: 10mm;
+  }
   body {
     background: #FFFFFF !important;
     color: #000000 !important;
@@ -67,11 +71,22 @@
     left: 0;
     top: 0;
     width: 100%;
+    max-width: none !important;
     background: #FFFFFF !important;
     box-shadow: none !important;
     border: none !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+  #printable-area.print-landscape {
+    page: landscape-report;
+  }
+  #printable-area thead {
+    display: table-header-group;
+  }
+  #printable-area tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .print-hidden {
     display: none !important;

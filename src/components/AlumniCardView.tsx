@@ -1,19 +1,27 @@
 import { useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AlumniRecord } from '../types';
+import { AlumniRecord, InstitutionSettings } from '../types';
 import { getInitials } from '../utils/security';
 import { PesantrenLogo } from './PesantrenLogo';
 
 interface AlumniCardViewProps {
   alumni: AlumniRecord[];
+  institution: InstitutionSettings;
   selectedId?: string | null;
   onSelectId: (id: string) => void;
   isAlumniRole?: boolean;
 }
 
-function AlumniDigitalCard({ record }: { record: AlumniRecord }) {
-  const verifyUrl = `https://alumni.miftahulihsan.sch.id/verifikasi/${encodeURIComponent(record.nia)}`;
+function AlumniDigitalCard({
+  record,
+  institution,
+}: {
+  record: AlumniRecord;
+  institution: InstitutionSettings;
+}) {
+  const domain = institution.website || 'alumni.miftahulihsan.sch.id';
+  const verifyUrl = `https://${domain}/verifikasi/${encodeURIComponent(record.nia)}`;
 
   return (
     <div
@@ -28,13 +36,18 @@ function AlumniDigitalCard({ record }: { record: AlumniRecord }) {
 
       {/* Header */}
       <div className="flex items-center gap-2.5 border-b border-white/15 pb-2.5">
-        <PesantrenLogo className="h-9 w-9 shrink-0" variant="gold" />
+        <PesantrenLogo
+          className="h-9 w-9 shrink-0"
+          variant="gold"
+          logoUrl={institution.logoUrl}
+          alt={institution.namaLembaga}
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[9px] font-semibold tracking-widest text-[#C7A348] uppercase">
             Kartu Identitas Alumni Digital
           </p>
           <p className="truncate font-serif text-sm font-semibold text-white">
-            Pondok Pesantren Miftahul Ihsan
+            {institution.namaLembaga}
           </p>
         </div>
       </div>
@@ -87,7 +100,7 @@ function AlumniDigitalCard({ record }: { record: AlumniRecord }) {
 
       {/* Footer */}
       <div className="flex items-center justify-between border-t border-white/15 pt-2 text-[9px] text-[#DCE5DD]/80">
-        <span className="font-mono">alumni.miftahulihsan.sch.id</span>
+        <span className="font-mono">{domain}</span>
         <span>Berlaku Selama Hayat</span>
       </div>
     </div>
@@ -96,6 +109,7 @@ function AlumniDigitalCard({ record }: { record: AlumniRecord }) {
 
 export function AlumniCardView({
   alumni,
+  institution,
   selectedId,
   onSelectId,
   isAlumniRole = false,
@@ -182,7 +196,7 @@ export function AlumniCardView({
         >
           {filtered.map((rec) => (
             <div key={rec.id} className="w-full max-w-[440px] break-inside-avoid">
-              <AlumniDigitalCard record={rec} />
+              <AlumniDigitalCard record={rec} institution={institution} />
             </div>
           ))}
         </div>
@@ -247,12 +261,12 @@ export function AlumniCardView({
           >
             {activeRecord && (
               <div id="printable-area" className="flex flex-col items-center gap-5">
-                <AlumniDigitalCard record={activeRecord} />
+                <AlumniDigitalCard record={activeRecord} institution={institution} />
                 <div className="print-hidden max-w-md text-center text-xs text-[#556056]">
                   <p>
                     QR Code memuat tautan verifikasi resmi:{' '}
                     <span className="font-mono text-[#14532D]">
-                      alumni.miftahulihsan.sch.id/verifikasi/{activeRecord.nia}
+                      {institution.website || 'alumni.miftahulihsan.sch.id'}/verifikasi/{activeRecord.nia}
                     </span>
                   </p>
                   <p className="mt-1">

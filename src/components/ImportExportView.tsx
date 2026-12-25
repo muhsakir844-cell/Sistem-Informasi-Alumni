@@ -20,7 +20,7 @@ interface ImportExportViewProps {
   alumni: AlumniRecord[];
   masterData: MasterDataStore;
   onImportBatch: (records: AlumniRecord[], fileName: string) => void;
-  onPrintReport: () => void;
+  onPrintReport: (records: AlumniRecord[], filterSummary: string) => void;
   notify: (text: string, type?: 'success' | 'info' | 'error') => void;
 }
 
@@ -217,11 +217,11 @@ export function ImportExportView({
               </button>
               <button
                 type="button"
-                onClick={onPrintReport}
+                onClick={() => onPrintReport(alumni, 'Seluruh Data Alumni')}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD3C4] bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#171D18] hover:bg-[#F5F6F3]"
               >
                 <Printer className="h-4 w-4" />
-                Cetak / PDF Laporan
+                Cetak PDF Data Alumni
               </button>
             </div>
 
@@ -245,7 +245,22 @@ export function ImportExportView({
                   onClick={handleExportAngkatan}
                   className="cursor-pointer rounded-md border border-[#14532D] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#14532D] hover:bg-[#14532D]/5 disabled:opacity-45"
                 >
-                  Export
+                  Excel
+                </button>
+                <button
+                  type="button"
+                  disabled={!exportAngkatan}
+                  onClick={() => {
+                    const filtered = alumni.filter((a) => a.angkatan === exportAngkatan);
+                    if (filtered.length === 0) {
+                      notify(`Tidak ada alumni pada ${exportAngkatan}.`, 'info');
+                      return;
+                    }
+                    onPrintReport(filtered, exportAngkatan);
+                  }}
+                  className="cursor-pointer rounded-md border border-[#CBD3C4] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#171D18] hover:bg-[#F5F6F3] disabled:opacity-45"
+                >
+                  PDF
                 </button>
               </div>
 
@@ -268,7 +283,22 @@ export function ImportExportView({
                   onClick={handleExportTahun}
                   className="cursor-pointer rounded-md border border-[#14532D] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#14532D] hover:bg-[#14532D]/5 disabled:opacity-45"
                 >
-                  Export
+                  Excel
+                </button>
+                <button
+                  type="button"
+                  disabled={!exportTahun}
+                  onClick={() => {
+                    const filtered = alumni.filter((a) => String(a.tahunKelulusan) === exportTahun);
+                    if (filtered.length === 0) {
+                      notify(`Tidak ada alumni lulus tahun ${exportTahun}.`, 'info');
+                      return;
+                    }
+                    onPrintReport(filtered, `Lulus Tahun ${exportTahun}`);
+                  }}
+                  className="cursor-pointer rounded-md border border-[#CBD3C4] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#171D18] hover:bg-[#F5F6F3] disabled:opacity-45"
+                >
+                  PDF
                 </button>
               </div>
             </div>
