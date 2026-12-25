@@ -1,0 +1,6 @@
+{
+  "name": "Alumni Pondok Pesantren Miftahul Ihsan",
+  "description": "Sistem informasi alumni Pondok Pesantren Miftahul Ihsan dengan direktori alumni, galeri kegiatan, donasi online, dan panel administrator pengurus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
