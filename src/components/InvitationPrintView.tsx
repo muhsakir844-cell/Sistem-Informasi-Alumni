@@ -95,21 +95,21 @@ function InvitationSheet({
       <div>
         {/* Official Letterhead */}
         <header className="border-b-2 border-[#14532D] pb-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <PesantrenLogo
-              className="h-16 w-16 shrink-0"
+              className="h-14 w-14 shrink-0"
               variant="dark"
               logoUrl={institution.logoUrl}
               alt={institution.namaLembaga}
             />
             <div className="min-w-0 flex-1 text-center">
               {institution.namaYayasan && (
-                <p className="text-[11px] font-semibold tracking-wider text-[#B08D3B] uppercase">
+                <p className="text-[10px] font-semibold tracking-wider text-[#B08D3B] uppercase">
                   {institution.namaYayasan}
                 </p>
               )}
-              <h2 className="font-serif text-xl font-bold tracking-tight text-[#0E3A20] uppercase sm:text-2xl">
-                {institution.namaLembaga}
+              <h2 className="whitespace-nowrap font-serif text-[12px] font-bold tracking-tight text-[#0E3A20] uppercase sm:text-[14.5px] print:text-[15px]">
+                Ikatan Santri Alumni Miftahul Ihsan - Al Ma&apos;arif Plus
               </h2>
               <p className="mt-0.5 text-[11px] text-[#556056]">
                 {[
