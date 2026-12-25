@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CreditCard,
   Eye,
+  Mail,
   Pencil,
   Plus,
   Printer,
@@ -26,6 +27,7 @@ interface BukuIndukViewProps {
   onViewCard: (record: AlumniRecord) => void;
   onToggleVerify: (record: AlumniRecord) => void;
   onPrintReport: (records: AlumniRecord[], filterSummary: string) => void;
+  onOpenInvitation: (ids: string[]) => void;
 }
 
 type SortKey = 'namaLengkap' | 'nia' | 'tahunKelulusan' | 'angkatan';
@@ -41,6 +43,7 @@ export function BukuIndukView({
   onViewCard,
   onToggleVerify,
   onPrintReport,
+  onOpenInvitation,
 }: BukuIndukViewProps) {
   const [search, setSearch] = useState('');
   const [filterAngkatan, setFilterAngkatan] = useState('');
@@ -197,6 +200,14 @@ export function BukuIndukView({
                 Reset Filter
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => onOpenInvitation(filtered.map((a) => a.id))}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD3C4] bg-white px-3.5 py-2 text-xs font-medium whitespace-nowrap text-[#171D18] hover:bg-[#F5F6F3]"
+            >
+              <Mail className="h-4 w-4 text-[#14532D]" />
+              Undangan
+            </button>
             <button
               type="button"
               onClick={() => onPrintReport(filtered, filterSummary)}
@@ -474,6 +485,14 @@ export function BukuIndukView({
                           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#9A782C] hover:bg-[#B08D3B]/15"
                         >
                           <CreditCard className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Cetak Undangan Pertemuan Akbar"
+                          onClick={() => onOpenInvitation([a.id])}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#14532D] hover:bg-[#14532D]/10"
+                        >
+                          <Mail className="h-4 w-4" />
                         </button>
                         <button
                           type="button"

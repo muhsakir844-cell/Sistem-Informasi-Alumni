@@ -9,6 +9,7 @@ export type AppRoute =
   | 'backup_restore'
   | 'audit_log'
   | 'pengaturan_lembaga'
+  | 'undangan_alumni'
   | 'profil_saya';
 
 export type UserRole =
@@ -189,6 +190,26 @@ export interface InstitutionSettings {
   niyPenandatangan: string;
   kotaCetak: string;
   logoUrl?: string;
+}
+
+export interface InvitationConfig {
+  judulAcara: string;
+  nomorSurat: string;
+  lampiran: string;
+  perihal: string;
+  tanggalSurat: string;
+  sapaanTujuan: string;
+  hariTanggalAcara: string;
+  waktuAcara: string;
+  tempatAcara: string;
+  agenda: string;
+  penutup: string;
+  gunakanPanitiaKustom: boolean;
+  jabatanPanitia: string;
+  namaPanitia: string;
+  kontakPanitia: string;
+  tampilkanQr: boolean;
+  tampilkanAlamatTujuan: boolean;
 }
 
 export interface ToastMessage {

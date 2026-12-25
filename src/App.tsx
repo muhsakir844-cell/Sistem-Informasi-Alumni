@@ -15,6 +15,7 @@ import {
   AuditLogEntry,
   BackupEntry,
   InstitutionSettings,
+  InvitationConfig,
   MasterCategoryKey,
   MasterDataStore,
   MasterItem,
@@ -44,6 +45,10 @@ import { UsersView } from './components/UsersView';
 import { BackupRestoreView } from './components/BackupRestoreView';
 import { AuditLogView } from './components/AuditLogView';
 import { InstitutionSettingsView } from './components/InstitutionSettingsView';
+import {
+  createDefaultInvitationConfig,
+  InvitationPrintView,
+} from './components/InvitationPrintView';
 
 const ROUTE_META: Record<AppRoute, { title: string; subtitle: string }> = {
   dashboard: {
@@ -90,6 +95,10 @@ const ROUTE_META: Record<AppRoute, { title: string; subtitle: string }> = {
     title: 'Pengaturan Lembaga',
     subtitle: 'Konfigurasi identitas pesantren, logo, alamat, kontak, dan tanda tangan dokumen PDF',
   },
+  undangan_alumni: {
+    title: 'Undangan Pertemuan Akbar',
+    subtitle: 'Buat & cetak surat undangan resmi yang otomatis mencantumkan nama dan data alumni tujuan',
+  },
 };
 
 function canAccessRoute(route: AppRoute, role: AppUser['role']): boolean {
@@ -98,9 +107,14 @@ function canAccessRoute(route: AppRoute, role: AppUser['role']): boolean {
     return !['pengguna', 'backup_restore', 'profil_saya'].includes(route);
   }
   if (role === 'Operator') {
-    return ['dashboard', 'buku_induk', 'kartu_alumni', 'tracer_study', 'import_export'].includes(
-      route
-    );
+    return [
+      'dashboard',
+      'buku_induk',
+      'kartu_alumni',
+      'tracer_study',
+      'import_export',
+      'undangan_alumni',
+    ].includes(route);
   }
   return ['profil_saya', 'kartu_alumni'].includes(route);
 }
@@ -137,6 +151,10 @@ export default function App() {
     'bid_mi_lembaga_v1',
     INITIAL_INSTITUTION_SETTINGS
   );
+  const [invitationConfig, setInvitationConfig] = useLocalStorageState<InvitationConfig>(
+    'bid_mi_undangan_v1',
+    createDefaultInvitationConfig(INITIAL_INSTITUTION_SETTINGS)
+  );
   const [sessionUserId, setSessionUserId] = useLocalStorageState<string | null>(
     'bid_mi_session_user_id_v1',
     'usr-super'
@@ -153,6 +171,7 @@ export default function App() {
     records: AlumniRecord[];
     filterSummary: string;
   } | null>(null);
+  const [invitationTargetIds, setInvitationTargetIds] = useState<string[] | undefined>(undefined);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -434,6 +453,10 @@ export default function App() {
             }}
             onToggleVerify={handleToggleVerify}
             onPrintReport={openReportPrint}
+            onOpenInvitation={(ids) => {
+              setInvitationTargetIds(ids);
+              setActiveRoute('undangan_alumni');
+            }}
           />
         )}
 
@@ -582,6 +605,26 @@ export default function App() {
                 `Memperbarui profil & kop lembaga: ${next.namaLembaga}`
               );
               notify('Pengaturan lembaga berhasil disimpan dan diterapkan.');
+            }}
+            notify={notify}
+          />
+        )}
+
+        {safeRoute === 'undangan_alumni' && (
+          <InvitationPrintView
+            alumni={alumni}
+            masterData={masterData}
+            institution={institution}
+            config={invitationConfig}
+            initialSelectedIds={invitationTargetIds}
+            onSaveConfig={(next) => {
+              setInvitationConfig(next);
+              logAction(
+                'UBAH',
+                'Undangan Alumni',
+                `Menyimpan format undangan: ${next.judulAcara} (${next.nomorSurat})`
+              );
+              notify('Format undangan pertemuan akbar berhasil disimpan.');
             }}
             notify={notify}
           />
