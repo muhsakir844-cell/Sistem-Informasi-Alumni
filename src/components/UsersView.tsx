@@ -318,8 +318,15 @@ export function UsersView({
                   </label>
                   <select
                     value={role}
+                    disabled={
+                      editing !== null &&
+                      (editing.id === currentUserId ||
+                        (editing.role === 'Super Administrator' &&
+                          users.filter((u) => u.role === 'Super Administrator' && u.aktif)
+                            .length <= 1))
+                    }
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    className={inputCls}
+                    className={`${inputCls} disabled:bg-[#F5F6F3] disabled:text-[#6B766C]`}
                   >
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -405,8 +412,15 @@ export function UsersView({
                 <input
                   type="checkbox"
                   checked={aktif}
+                  disabled={
+                    editing !== null &&
+                    (editing.id === currentUserId ||
+                      (editing.role === 'Super Administrator' &&
+                        users.filter((u) => u.role === 'Super Administrator' && u.aktif)
+                          .length <= 1))
+                  }
                   onChange={(e) => setAktif(e.target.checked)}
-                  className="rounded border-[#CBD3C4] text-[#14532D]"
+                  className="rounded border-[#CBD3C4] text-[#14532D] disabled:opacity-60"
                 />
                 Akun aktif dan diizinkan masuk ke sistem
               </label>

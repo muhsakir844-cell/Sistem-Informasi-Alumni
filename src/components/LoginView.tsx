@@ -24,19 +24,32 @@ export function LoginView({ users, institution, onLoginSuccess }: LoginViewProps
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const activeDemoHints = useMemo(
+  const hintCards = useMemo(
     () =>
-      DEMO_HINTS.filter((h) => {
+      DEMO_HINTS.map((h) => {
         const expectedHash = fallbackDigest(`mi_salt_2026:${h.pass}`);
-        return users.some(
+        const exactDefault = users.some(
           (u) =>
             u.aktif &&
             u.username.toLowerCase() === h.user.toLowerCase() &&
             u.passwordHash === expectedHash
         );
+        const roleKey =
+          h.label === 'Super Administrator'
+            ? 'Super Administrator'
+            : h.label === 'Administrator'
+            ? 'Administrator'
+            : h.label === 'Operator'
+            ? 'Operator'
+            : 'Alumni';
+        const roleExists = users.some((u) => u.role === roleKey);
+        const roleActive = users.some((u) => u.role === roleKey && u.aktif);
+        return { ...h, exactDefault, roleExists, roleActive };
       }),
     [users]
   );
+
+  const hasCustomized = hintCards.some((c) => !c.exactDefault);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,14 +191,14 @@ export function LoginView({ users, institution, onLoginSuccess }: LoginViewProps
             </button>
           </form>
 
-          {/* Show demo quick-fill only for accounts still using initial defaults */}
-          {activeDemoHints.length > 0 && (
-            <div className="mt-8 border-t border-[#DFE3DA] pt-5">
-              <p className="text-xs font-medium text-[#556056]">
-                Akun Uji Coba Default (klik untuk isi otomatis):
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {activeDemoHints.map((h) => (
+          {/* Role Status & Default Quick-Fill */}
+          <div className="mt-8 border-t border-[#DFE3DA] pt-5">
+            <p className="text-xs font-medium text-[#556056]">
+              Akun Uji Coba (klik akun default untuk isi otomatis):
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {hintCards.map((h) =>
+                h.exactDefault ? (
                   <button
                     key={h.user}
                     type="button"
@@ -195,14 +208,28 @@ export function LoginView({ users, institution, onLoginSuccess }: LoginViewProps
                     <p className="font-medium text-[#171D18]">{h.label}</p>
                     <p className="font-mono text-[11px] text-[#556056]">{h.user}</p>
                   </button>
-                ))}
-              </div>
+                ) : (
+                  <div
+                    key={h.user}
+                    className="rounded-md border border-dashed border-[#CBD3C4] bg-[#F9FAF7] px-3 py-2 text-left text-xs"
+                  >
+                    <p className="font-medium text-[#171D18]">{h.label}</p>
+                    <p className="text-[11px] text-[#556056]">
+                      {!h.roleExists
+                        ? 'Tidak ditemukan'
+                        : !h.roleActive
+                        ? 'Akun nonaktif'
+                        : 'Sandi/username kustom'}
+                    </p>
+                  </div>
+                )
+              )}
             </div>
-          )}
+          </div>
 
-          {activeDemoHints.length < DEMO_HINTS.length && (
+          {hasCustomized && (
             <p className="mt-4 text-[11px] leading-relaxed text-[#6B766C]">
-              Sebagian kredensial akun telah diubah. Pastikan Anda membuka alamat aplikasi yang sama tempat perubahan disimpan (data tersimpan di browser ini).
+              Akun bertanda &ldquo;Sandi/username kustom&rdquo; tetap ada—silakan masuk menggunakan username dan kata sandi terbaru lewat formulir di atas.
             </p>
           )}
         </div>
