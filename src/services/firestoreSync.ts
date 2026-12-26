@@ -6,7 +6,7 @@ import {
   setDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   AlumniRecord,
   AppUser,
@@ -207,9 +207,19 @@ export interface BatchImportResult {
 export function extractFirestoreErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   try {
-    const parsed = JSON.parse(raw) as { error?: string; path?: string };
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      path?: string;
+      authInfo?: { email?: string | null; emailVerified?: boolean | null };
+    };
     if (parsed && typeof parsed.error === 'string') {
-      return parsed.path ? `${parsed.error} (path: ${parsed.path})` : parsed.error;
+      const base = parsed.path ? `${parsed.error} (path: ${parsed.path})` : parsed.error;
+      if (parsed.error.toLowerCase().includes('permission')) {
+        const who = parsed.authInfo?.email || 'tidak login';
+        const verified = parsed.authInfo?.emailVerified ? 'terverifikasi' : 'belum terverifikasi';
+        return `${base} — Akun: ${who} (${verified})`;
+      }
+      return base;
     }
   } catch {
     // Plain error string
@@ -255,7 +265,14 @@ export async function saveAlumniBatchWithResult(
           await setDoc(doc(db, 'alumni', clean.id), clean);
           savedRecords.push(rec);
         } catch (rowErr) {
-          const msg = extractFirestoreErrorMessage(rowErr);
+          let msg = extractFirestoreErrorMessage(rowErr);
+          if (msg.toLowerCase().includes('permission') && !msg.includes('Akun:')) {
+            const who = auth.currentUser?.email || 'tidak login';
+            const verified = auth.currentUser?.emailVerified
+              ? 'terverifikasi'
+              : 'belum terverifikasi';
+            msg = `${msg} — Akun: ${who} (${verified})`;
+          }
           if (!firstError) firstError = msg;
           failed.push({ record: rec, error: msg });
         }

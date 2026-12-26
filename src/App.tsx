@@ -207,6 +207,7 @@ export default function App() {
     createDefaultInvitationConfig(INITIAL_INSTITUTION_SETTINGS)
   );
   const [cloudLoaded, setCloudLoaded] = useState(false);
+  const [cloudError, setCloudError] = useState('');
   const [metaInitialized, setMetaInitialized] = useState<boolean | null>(null);
   const [migrating, setMigrating] = useState(false);
   const loginLoggedUidRef = useRef<string | null>(null);
@@ -391,10 +392,15 @@ export default function App() {
             .map((d) => d.data() as AlumniRecord)
             .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
           setAlumni(rows);
+          setCloudError('');
           setCloudLoaded(true);
         },
         (error) => {
           setCloudLoaded(true);
+          const msg = error instanceof Error ? error.message : String(error);
+          setCloudError(
+            `Akses database alumni ditolak (${msg}) — Akun: ${activeEmail} (${fbUser?.emailVerified ? 'terverifikasi' : 'belum terverifikasi'}).`
+          );
           handleFirestoreError(error, OperationType.LIST, 'alumni');
         }
       )
@@ -893,6 +899,11 @@ export default function App() {
         pageTitle={meta.title}
         pageSubtitle={meta.subtitle}
       >
+        {cloudError && (
+          <div className="print-hidden mb-5 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs leading-relaxed font-medium text-red-800">
+            {cloudError}
+          </div>
+        )}
         {showFirstTimeSyncBanner && (
           <div className="print-hidden mb-5 rounded-lg border border-[#C7A348] bg-[#FCF9EE] p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
