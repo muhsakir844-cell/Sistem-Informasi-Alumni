@@ -91,13 +91,13 @@ function InvitationSheet({
   const displayNomor = config.nomorSurat.trim() || '-';
 
   return (
-    <article className="mx-auto flex min-h-[268mm] w-full max-w-[210mm] flex-col justify-between rounded border border-[#CBD3C4] bg-white p-7 text-[#171D18] shadow-sm sm:p-10 print:min-h-[268mm] print:rounded-none print:border-0 print:p-2 print:shadow-none">
+    <article className="mx-auto flex w-full max-w-[210mm] break-inside-avoid flex-col justify-between rounded border border-[#CBD3C4] bg-white p-7 text-[#171D18] shadow-sm sm:p-9 print:min-h-0 print:rounded-none print:border-0 print:px-1 print:py-0 print:shadow-none">
       <div>
         {/* Official Letterhead */}
-        <header className="border-b-2 border-[#14532D] pb-4">
+        <header className="border-b-2 border-[#14532D] pb-3 print:pb-2">
           <div className="flex items-center gap-3">
             <PesantrenLogo
-              className="h-14 w-14 shrink-0"
+              className="h-14 w-14 shrink-0 print:h-12 print:w-12"
               variant="dark"
               logoUrl={institution.logoUrl}
               alt={institution.namaLembaga}
@@ -108,10 +108,10 @@ function InvitationSheet({
                   {institution.namaYayasan}
                 </p>
               )}
-              <h2 className="whitespace-nowrap font-serif text-[12px] font-bold tracking-tight text-[#0E3A20] uppercase sm:text-[14.5px] print:text-[15px]">
+              <h2 className="whitespace-nowrap font-serif text-[12px] font-bold tracking-tight text-[#0E3A20] uppercase sm:text-[14.5px] print:text-[14.5px]">
                 Ikatan Santri Alumni Miftahul Ihsan - Al Ma&apos;arif Plus
               </h2>
-              <p className="mt-0.5 text-[11px] text-[#556056]">
+              <p className="mt-0.5 text-[10.5px] text-[#556056]">
                 {[
                   institution.alamat,
                   institution.kabupatenKota,
@@ -122,7 +122,7 @@ function InvitationSheet({
                   .join(', ')}
                 {institution.nspp ? ` · NSPP: ${institution.nspp}` : ''}
               </p>
-              <p className="text-[11px] text-[#556056]">
+              <p className="text-[10.5px] text-[#556056]">
                 {[
                   institution.telepon ? `Telp/WA: ${institution.telepon}` : '',
                   institution.email,
@@ -137,7 +137,7 @@ function InvitationSheet({
         </header>
 
         {/* Letter Metadata */}
-        <div className="mt-5 flex flex-col justify-between gap-3 text-xs sm:flex-row">
+        <div className="mt-4 flex flex-col justify-between gap-2 text-xs sm:flex-row print:mt-3 print:flex-row">
           <table className="border-collapse">
             <tbody>
               <tr>
@@ -173,24 +173,24 @@ function InvitationSheet({
         </div>
 
         {/* Personalized Recipient Block */}
-        <div className="mt-7 rounded-md border border-[#DFE3DA] bg-[#F9FAF7] px-4 py-3 text-sm">
-          <p className="text-xs text-[#556056]">Kepada Yth.</p>
-          <p className="mt-0.5 font-serif text-base font-bold text-[#0E3A20]">
+        <div className="mt-5 rounded-md border border-[#DFE3DA] bg-[#F9FAF7] px-4 py-2.5 text-sm print:mt-3.5 print:px-3.5 print:py-2">
+          <p className="text-[11px] text-[#556056]">Kepada Yth.</p>
+          <p className="mt-0.5 font-serif text-[15px] font-bold text-[#0E3A20] print:text-sm">
             {config.sapaanTujuan ? `${config.sapaanTujuan.trim()} ` : ''}
             {recipient.namaLengkap}
           </p>
-          <p className="mt-0.5 text-xs text-[#3B463C]">
+          <p className="mt-0.5 text-[11px] text-[#3B463C]">
             {recipient.angkatan} · Lulus Tahun {recipient.tahunKelulusan} ·{' '}
             <span className="font-mono">{recipient.nia}</span>
           </p>
           {config.tampilkanAlamatTujuan && alamatTujuan && (
-            <p className="mt-0.5 text-xs text-[#556056]">{alamatTujuan}</p>
+            <p className="mt-0.5 text-[11px] text-[#556056]">{alamatTujuan}</p>
           )}
-          <p className="mt-1 text-xs font-medium text-[#171D18]">di Tempat</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#171D18]">di Tempat</p>
         </div>
 
         {/* Greeting & Body */}
-        <div className="mt-6 space-y-4 text-[13px] leading-relaxed text-[#1F2620]">
+        <div className="mt-4 space-y-3 text-[12.5px] leading-relaxed text-[#1F2620] print:mt-3.5 print:space-y-2.5 print:text-[11.5px] print:leading-snug">
           <p className="font-serif italic text-[#0E3A20]">
             Assalamu’alaikum Warahmatullahi Wabarakatuh.
           </p>
@@ -208,33 +208,33 @@ function InvitationSheet({
           </p>
 
           {/* Event Schedule Box */}
-          <div className="rounded-md border border-[#14532D]/30 bg-white px-5 py-4">
-            <table className="w-full border-collapse text-[13px]">
+          <div className="rounded-md border border-[#14532D]/30 bg-white px-4 py-3 print:px-3.5 print:py-2">
+            <table className="w-full border-collapse text-[12.5px] print:text-[11.5px]">
               <tbody>
                 <tr>
-                  <td className="w-32 py-1.5 align-top font-medium text-[#556056]">
+                  <td className="w-28 py-1 align-top font-medium text-[#556056] print:py-0.5">
                     Hari / Tanggal
                   </td>
-                  <td className="w-4 py-1.5 align-top">:</td>
-                  <td className="py-1.5 font-semibold text-[#171D18]">
+                  <td className="w-3.5 py-1 align-top print:py-0.5">:</td>
+                  <td className="py-1 font-semibold text-[#171D18] print:py-0.5">
                     {config.hariTanggalAcara || '-'}
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-1.5 align-top font-medium text-[#556056]">Waktu</td>
-                  <td className="py-1.5 align-top">:</td>
-                  <td className="py-1.5 text-[#171D18]">{config.waktuAcara || '-'}</td>
+                  <td className="py-1 align-top font-medium text-[#556056] print:py-0.5">Waktu</td>
+                  <td className="py-1 align-top print:py-0.5">:</td>
+                  <td className="py-1 text-[#171D18] print:py-0.5">{config.waktuAcara || '-'}</td>
                 </tr>
                 <tr>
-                  <td className="py-1.5 align-top font-medium text-[#556056]">Tempat</td>
-                  <td className="py-1.5 align-top">:</td>
-                  <td className="py-1.5 text-[#171D18]">{config.tempatAcara || '-'}</td>
+                  <td className="py-1 align-top font-medium text-[#556056] print:py-0.5">Tempat</td>
+                  <td className="py-1 align-top print:py-0.5">:</td>
+                  <td className="py-1 text-[#171D18] print:py-0.5">{config.tempatAcara || '-'}</td>
                 </tr>
                 {config.agenda.trim() && (
                   <tr>
-                    <td className="py-1.5 align-top font-medium text-[#556056]">Agenda</td>
-                    <td className="py-1.5 align-top">:</td>
-                    <td className="py-1.5 whitespace-pre-line text-[#171D18]">
+                    <td className="py-1 align-top font-medium text-[#556056] print:py-0.5">Agenda</td>
+                    <td className="py-1 align-top print:py-0.5">:</td>
+                    <td className="py-1 whitespace-pre-line text-[#171D18] print:py-0.5">
                       {config.agenda}
                     </td>
                   </tr>
@@ -245,7 +245,7 @@ function InvitationSheet({
 
           <p>{config.penutup}</p>
           {config.kontakPanitia.trim() && (
-            <p className="text-xs text-[#3B463C]">
+            <p className="text-[11.5px] text-[#3B463C] print:text-[11px]">
               Konfirmasi kehadiran / informasi panitia:{' '}
               <span className="font-mono font-semibold text-[#14532D]">
                 {config.kontakPanitia}
@@ -263,13 +263,13 @@ function InvitationSheet({
       </div>
 
       {/* Signature & Optional Attendance QR */}
-      <footer className="mt-10 flex items-end justify-between gap-6 border-t border-[#ECEEE8] pt-5">
+      <footer className="mt-7 flex break-inside-avoid items-end justify-between gap-6 border-t border-[#ECEEE8] pt-4 print:mt-5 print:pt-3">
         {config.tampilkanQr ? (
           <div className="flex items-center gap-3">
-            <div className="rounded border border-[#CBD3C4] bg-white p-1.5">
+            <div className="rounded border border-[#CBD3C4] bg-white p-1.5 print:p-1">
               <QRCodeSVG
                 value={qrValue}
-                size={68}
+                size={62}
                 level="M"
                 fgColor="#0E3A20"
                 bgColor="#FFFFFF"
@@ -278,7 +278,7 @@ function InvitationSheet({
             <div className="text-[10px] leading-snug text-[#556056]">
               <p className="font-semibold text-[#0E3A20]">QR Presensi Undangan</p>
               <p className="font-mono">{recipient.nia}</p>
-              <p className="max-w-[160px]">
+              <p className="max-w-[165px]">
                 Tunjukkan undangan ini saat registrasi kehadiran di lokasi acara.
               </p>
             </div>
@@ -287,10 +287,10 @@ function InvitationSheet({
           <div />
         )}
 
-        <div className="w-64 text-center text-xs">
+        <div className="w-60 text-center text-xs print:text-[11px]">
           <p className="text-[#556056]">Hormat kami,</p>
           <p className="mt-0.5 font-medium text-[#171D18]">{signerRole}</p>
-          <div className="mx-auto mt-14 h-px w-48 bg-[#171D18]" />
+          <div className="mx-auto mt-11 h-px w-44 bg-[#171D18] print:mt-10" />
           <p className="mt-1 font-semibold text-[#0E3A20]">{signerName}</p>
           {!config.gunakanPanitiaKustom && institution.niyPenandatangan && (
             <p className="font-mono text-[10px] text-[#556056]">
