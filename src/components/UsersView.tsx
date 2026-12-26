@@ -92,8 +92,8 @@ export function UsersView({
       setFormError('Username sudah digunakan oleh akun lain.');
       return;
     }
-    if (!editing && password.length < 6) {
-      setFormError('Kata sandi minimal 6 karakter untuk akun baru.');
+    if (!editing && password && password.length < 6) {
+      setFormError('Kata sandi minimal 6 karakter jika diisi.');
       return;
     }
     if (editing && password && password.length < 6) {
@@ -106,7 +106,7 @@ export function UsersView({
       const passwordChanged = password.length > 0;
       const passwordHash = passwordChanged
         ? await hashPassword(password)
-        : editing!.passwordHash;
+        : editing?.passwordHash ?? '';
 
       const userRecord: AppUser = {
         id: editing ? editing.id : generateId('usr'),
@@ -149,7 +149,7 @@ export function UsersView({
             Hak Akses & Akun Pengguna Sistem
           </h2>
           <p className="mt-0.5 text-xs text-[#556056]">
-            Kelola akun Super Administrator, Administrator, Operator, dan Alumni. Kata sandi dienkripsi dengan hash SHA-256.
+            Daftarkan alamat email Google untuk memberi hak akses Super Administrator, Administrator, Operator, atau Alumni di database online.
           </p>
         </div>
         <button
@@ -351,12 +351,15 @@ export function UsersView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#3B463C]">Email *</label>
+                <label className="mb-1 block text-xs font-medium text-[#3B463C]">
+                  Email Google * (dipakai untuk login online)
+                </label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@gmail.com"
                   className={inputCls}
                 />
               </div>
@@ -385,8 +388,8 @@ export function UsersView({
                 <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#3B463C]">
                   <KeyRound className="h-3.5 w-3.5" />
                   {editing
-                    ? 'Kata Sandi Baru (kosongkan jika tidak diubah)'
-                    : 'Kata Sandi * (minimal 6 karakter)'}
+                    ? 'Kata Sandi Cadangan cPanel (opsional)'
+                    : 'Kata Sandi Cadangan cPanel (opsional, min. 6 karakter)'}
                 </label>
                 <div className="relative">
                   <input

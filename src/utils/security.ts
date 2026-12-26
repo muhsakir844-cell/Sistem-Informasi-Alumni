@@ -100,18 +100,62 @@ export function formatDateTimeID(isoDateTime?: string): string {
   }).format(parsed);
 }
 
-export function fileToDataUrl(file: File): Promise<string> {
+export function fileToDataUrl(file: File, maxDimension = 380): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       reject(new Error('Format foto harus JPG, PNG, atau WebP.'));
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      reject(new Error('Ukuran file maksimal 2 MB.'));
+    if (file.size > 3 * 1024 * 1024) {
+      reject(new Error('Ukuran file maksimal 3 MB.'));
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => {
+      const rawUrl = String(reader.result);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > maxDimension || height > maxDimension) {
+            if (width >= height) {
+              height = Math.round((height * maxDimension) / width);
+              width = maxDimension;
+            } else {
+              width = Math.round((width * maxDimension) / height);
+              height = maxDimension;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(rawUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const isPng = file.type === 'image/png';
+          let compressed = canvas.toDataURL(isPng ? 'image/webp' : 'image/jpeg', 0.78);
+          if (compressed.length > 180000) {
+            compressed = canvas.toDataURL('image/jpeg', 0.62);
+          }
+          if (compressed.length > 220000) {
+            reject(new Error('Gambar terlalu besar untuk disimpan. Gunakan gambar lebih kecil.'));
+            return;
+          }
+          resolve(compressed);
+        } catch {
+          if (rawUrl.length > 220000) {
+            reject(new Error('Gagal mengompres gambar. Gunakan file di bawah 150 KB.'));
+            return;
+          }
+          resolve(rawUrl);
+        }
+      };
+      img.onerror = () => reject(new Error('File gambar tidak valid.'));
+      img.src = rawUrl;
+    };
     reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
     reader.readAsDataURL(file);
   });

@@ -3,6 +3,7 @@ import {
   AppUser,
   AuditLogEntry,
   InstitutionSettings,
+  InvitationConfig,
   MasterDataStore,
 } from '../types';
 import { fallbackDigest } from '../utils/security';
@@ -808,3 +809,29 @@ export const INITIAL_INSTITUTION_SETTINGS: InstitutionSettings = {
   kotaCetak: 'Kudus',
   logoUrl: undefined,
 };
+
+export function createDefaultInvitationConfig(
+  institution: InstitutionSettings
+): InvitationConfig {
+  return {
+    judulAcara: 'Pertemuan Akbar & Reuni Alumni',
+    nomorSurat: '014/PAN-ALUMNI/2026',
+    lampiran: '-',
+    perihal: 'Undangan Pertemuan Akbar Alumni',
+    tanggalSurat: new Date().toISOString().slice(0, 10),
+    sapaanTujuan: 'Sdr./Sdri.',
+    hariTanggalAcara: 'Ahad, 26 April 2026 / 8 Dzulqa’dah 1447 H',
+    waktuAcara: '08.00 WIB – selesai',
+    tempatAcara: `Aula Utama ${institution.namaLembaga}, ${institution.alamat}`,
+    agenda:
+      '1. Pembukaan & Pembacaan Kalam Ilahi\n2. Mauidhoh Hasanah & Doa Bersama\n3. Laporan & Musyawarah Pengurus Alumni\n4. Ramah Tamah & Foto Bersama per Angkatan',
+    penutup:
+      'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Saudara/i berkenan hadir tepat waktu untuk menyambung tali silaturahmi serta mempererat ukhuwah.',
+    gunakanPanitiaKustom: false,
+    jabatanPanitia: 'Ketua Panitia Pertemuan Akbar',
+    namaPanitia: '',
+    kontakPanitia: institution.telepon || '',
+    tampilkanQr: true,
+    tampilkanAlamatTujuan: true,
+  };
+}

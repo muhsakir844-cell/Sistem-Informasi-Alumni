@@ -1,0 +1,415 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Helpers ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 160
+        && email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isReqString(data, field, minLen, maxLen) {
+      return (field in data)
+        && data[field] is string
+        && data[field].size() >= minLen
+        && data[field].size() <= maxLen;
+    }
+
+    function isOptArrayBounded(data, field, maxLen) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function isVerified() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    function userEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && userEmailLower() == 'muhsakir844@gmail.com';
+    }
+
+    function hasStaffGrant() {
+      return isVerified() && exists(/databases/$(database)/documents/staffEmails/$(userEmailLower()));
+    }
+
+    function staffGrant() {
+      return get(/databases/$(database)/documents/staffEmails/$(userEmailLower())).data;
+    }
+
+    function isActiveGrant() {
+      return hasStaffGrant() && staffGrant().aktif == true;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin()
+        || (isActiveGrant() && staffGrant().role == 'Super Administrator');
+    }
+
+    function isAdmin() {
+      return isSuperAdmin()
+        || (isActiveGrant() && staffGrant().role == 'Administrator');
+    }
+
+    function isStaff() {
+      return isAdmin()
+        || (isActiveGrant() && staffGrant().role == 'Operator');
+    }
+
+    function isAlumniUser() {
+      return isActiveGrant() && staffGrant().role == 'Alumni';
+    }
+
+    function isAuthorizedUser() {
+      return isStaff() || isAlumniUser();
+    }
+
+    function isValidRole(role) {
+      return role in ['Super Administrator', 'Administrator', 'Operator', 'Alumni'];
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidStaffEmail(data) {
+      return isValidEmail(data.email)
+        && isReqString(data, 'nama', 1, 120)
+        && isValidRole(data.role)
+        && data.aktif is bool
+        && isOptString(data, 'alumniId', 128)
+        && isReqString(data, 'updatedAt', 1, 64)
+        && data.keys().hasOnly(['email', 'nama', 'role', 'aktif', 'alumniId', 'updatedAt']);
+    }
+
+    function isValidAppUser(data) {
+      return isValidId(data.id)
+        && isReqString(data, 'username', 1, 80)
+        && isReqString(data, 'nama', 1, 120)
+        && isValidEmail(data.email)
+        && isValidRole(data.role)
+        && isOptString(data, 'passwordHash', 160)
+        && data.aktif is bool
+        && isOptString(data, 'alumniId', 128)
+        && isOptString(data, 'lastLogin', 64)
+        && isReqString(data, 'createdAt', 1, 64)
+        && data.keys().hasOnly([
+          'id', 'username', 'nama', 'email', 'role',
+          'passwordHash', 'aktif', 'alumniId', 'lastLogin', 'createdAt'
+        ]);
+    }
+
+    function isValidAlumni(data) {
+      return isValidId(data.id)
+        && isReqString(data, 'nia', 1, 40)
+        && isOptString(data, 'nisSebelumnya', 60)
+        && isReqString(data, 'namaLengkap', 1, 160)
+        && isOptString(data, 'namaPanggilan', 80)
+        && data.jenisKelamin in ['Laki-laki', 'Perempuan']
+        && isOptString(data, 'tempatLahir', 100)
+        && isOptString(data, 'tanggalLahir', 20)
+        && isOptString(data, 'agama', 40)
+        && isOptString(data, 'alamatLengkap', 400)
+        && isOptString(data, 'desaKelurahan', 100)
+        && isOptString(data, 'kecamatan', 100)
+        && isOptString(data, 'kabupaten', 100)
+        && isOptString(data, 'provinsi', 100)
+        && isOptString(data, 'kodePos', 20)
+        && isOptString(data, 'noWhatsapp', 40)
+        && isOptString(data, 'email', 160)
+        && isOptString(data, 'fotoUrl', 250000)
+        && isOptString(data, 'warnaMonogram', 20)
+        && (!( 'tahunMasukPesantren' in data ) || (data.tahunMasukPesantren is number && data.tahunMasukPesantren >= 1900 && data.tahunMasukPesantren <= 2100))
+        && (!( 'tahunKeluarPesantren' in data ) || (data.tahunKeluarPesantren is number && data.tahunKeluarPesantren >= 1900 && data.tahunKeluarPesantren <= 2100))
+        && isOptString(data, 'angkatan', 80)
+        && isOptString(data, 'jenjangPesantren', 100)
+        && isOptString(data, 'programPendidikan', 100)
+        && isOptString(data, 'asalSekolah', 160)
+        && isOptString(data, 'noIjazah', 80)
+        && data.tahunKelulusan is number
+        && data.tahunKelulusan >= 1900
+        && data.tahunKelulusan <= 2100
+        && isOptString(data, 'catatanKhususPesantren', 600)
+        && isOptString(data, 'namaAyah', 120)
+        && isOptString(data, 'namaIbu', 120)
+        && isOptString(data, 'pekerjaanAyah', 100)
+        && isOptString(data, 'pekerjaanIbu', 100)
+        && isOptString(data, 'alamatOrangTua', 400)
+        && isOptString(data, 'noWhatsappOrangTua', 40)
+        && isOptString(data, 'pendidikanTerakhir', 100)
+        && isOptString(data, 'namaPerguruanTinggi', 160)
+        && isOptString(data, 'programStudi', 120)
+        && isOptString(data, 'tahunMasukLanjut', 20)
+        && isOptString(data, 'tahunLulusLanjut', 20)
+        && isOptArrayBounded(data, 'riwayatPendidikan', 30)
+        && data.statusAlumni in [
+          'Melanjutkan Kuliah',
+          'Bekerja',
+          'Berwirausaha',
+          'Mengabdi di Masyarakat',
+          'Melanjutkan Pendidikan Agama',
+          'Belum Bekerja'
+        ]
+        && isOptString(data, 'statusPekerjaan', 100)
+        && isOptString(data, 'namaInstansi', 160)
+        && isOptString(data, 'jabatan', 120)
+        && isOptString(data, 'bidangPekerjaan', 100)
+        && isOptString(data, 'alamatTempatKerja', 400)
+        && isOptString(data, 'kotaTempatKerja', 100)
+        && isOptArrayBounded(data, 'riwayatPekerjaan', 30)
+        && isOptString(data, 'statusPernikahan', 40)
+        && isOptString(data, 'riwayatOrganisasi', 600)
+        && isOptString(data, 'prestasi', 600)
+        && isOptString(data, 'keterampilan', 400)
+        && isOptString(data, 'aktivitasSosial', 600)
+        && isOptString(data, 'catatanAlumni', 800)
+        && data.statusVerifikasi in ['Terverifikasi', 'Menunggu']
+        && isReqString(data, 'createdAt', 1, 64)
+        && isReqString(data, 'updatedAt', 1, 64)
+        && data.keys().hasOnly([
+          'id', 'nia', 'nisSebelumnya', 'namaLengkap', 'namaPanggilan', 'jenisKelamin',
+          'tempatLahir', 'tanggalLahir', 'agama', 'alamatLengkap', 'desaKelurahan',
+          'kecamatan', 'kabupaten', 'provinsi', 'kodePos', 'noWhatsapp', 'email',
+          'fotoUrl', 'warnaMonogram', 'tahunMasukPesantren', 'tahunKeluarPesantren',
+          'angkatan', 'jenjangPesantren', 'programPendidikan', 'asalSekolah', 'noIjazah',
+          'tahunKelulusan', 'catatanKhususPesantren', 'namaAyah', 'namaIbu',
+          'pekerjaanAyah', 'pekerjaanIbu', 'alamatOrangTua', 'noWhatsappOrangTua',
+          'pendidikanTerakhir', 'namaPerguruanTinggi', 'programStudi', 'tahunMasukLanjut',
+          'tahunLulusLanjut', 'riwayatPendidikan', 'statusAlumni', 'statusPekerjaan',
+          'namaInstansi', 'jabatan', 'bidangPekerjaan', 'alamatTempatKerja', 'kotaTempatKerja',
+          'riwayatPekerjaan', 'statusPernikahan', 'riwayatOrganisasi', 'prestasi',
+          'keterampilan', 'aktivitasSosial', 'catatanAlumni', 'statusVerifikasi',
+          'createdAt', 'updatedAt'
+        ]);
+    }
+
+    function isValidInstitution(data) {
+      return isReqString(data, 'namaLembaga', 1, 160)
+        && isOptString(data, 'namaYayasan', 160)
+        && isOptString(data, 'namaSingkat', 80)
+        && isOptString(data, 'tagline', 300)
+        && isOptString(data, 'nspp', 60)
+        && isOptString(data, 'alamat', 300)
+        && isOptString(data, 'kabupatenKota', 100)
+        && isOptString(data, 'provinsi', 100)
+        && isOptString(data, 'kodePos', 20)
+        && isOptString(data, 'telepon', 40)
+        && isOptString(data, 'email', 160)
+        && isOptString(data, 'website', 160)
+        && isOptString(data, 'jabatanPenandatangan', 120)
+        && isOptString(data, 'namaPenandatangan', 120)
+        && isOptString(data, 'niyPenandatangan', 80)
+        && isOptString(data, 'kotaCetak', 80)
+        && isOptString(data, 'logoUrl', 250000)
+        && data.keys().hasOnly([
+          'namaYayasan', 'namaLembaga', 'namaSingkat', 'tagline', 'nspp', 'alamat',
+          'kabupatenKota', 'provinsi', 'kodePos', 'telepon', 'email', 'website',
+          'jabatanPenandatangan', 'namaPenandatangan', 'niyPenandatangan', 'kotaCetak',
+          'logoUrl'
+        ]);
+    }
+
+    function isValidInvitation(data) {
+      return isReqString(data, 'judulAcara', 1, 200)
+        && isReqString(data, 'nomorSurat', 1, 100)
+        && isOptString(data, 'lampiran', 100)
+        && isReqString(data, 'perihal', 1, 200)
+        && isOptString(data, 'tanggalSurat', 30)
+        && isOptString(data, 'sapaanTujuan', 60)
+        && isOptString(data, 'hariTanggalAcara', 160)
+        && isOptString(data, 'waktuAcara', 100)
+        && isOptString(data, 'tempatAcara', 300)
+        && isOptString(data, 'agenda', 2000)
+        && isOptString(data, 'penutup', 1000)
+        && (!( 'gunakanPanitiaKustom' in data ) || data.gunakanPanitiaKustom is bool)
+        && isOptString(data, 'jabatanPanitia', 120)
+        && isOptString(data, 'namaPanitia', 120)
+        && isOptString(data, 'kontakPanitia', 60)
+        && (!( 'tampilkanQr' in data ) || data.tampilkanQr is bool)
+        && (!( 'tampilkanAlamatTujuan' in data ) || data.tampilkanAlamatTujuan is bool)
+        && data.keys().hasOnly([
+          'judulAcara', 'nomorSurat', 'lampiran', 'perihal', 'tanggalSurat',
+          'sapaanTujuan', 'hariTanggalAcara', 'waktuAcara', 'tempatAcara',
+          'agenda', 'penutup', 'gunakanPanitiaKustom', 'jabatanPanitia',
+          'namaPanitia', 'kontakPanitia', 'tampilkanQr', 'tampilkanAlamatTujuan'
+        ]);
+    }
+
+    function isValidMasterData(data) {
+      return data.angkatan is list && data.angkatan.size() <= 200
+        && data.tahunMasuk is list && data.tahunMasuk.size() <= 200
+        && data.tahunLulus is list && data.tahunLulus.size() <= 200
+        && data.jenjangPendidikan is list && data.jenjangPendidikan.size() <= 100
+        && data.programPendidikan is list && data.programPendidikan.size() <= 100
+        && data.pekerjaan is list && data.pekerjaan.size() <= 200
+        && data.provinsi is list && data.provinsi.size() <= 100
+        && data.kabupatenKota is list && data.kabupatenKota.size() <= 600
+        && data.statusAlumni is list && data.statusAlumni.size() <= 50
+        && data.keys().hasOnly([
+          'angkatan', 'tahunMasuk', 'tahunLulus', 'jenjangPendidikan',
+          'programPendidikan', 'pekerjaan', 'provinsi', 'kabupatenKota', 'statusAlumni'
+        ]);
+    }
+
+    function isValidMeta(data) {
+      return data.initialized is bool
+        && isOptString(data, 'seededBy', 160)
+        && isReqString(data, 'updatedAt', 1, 64)
+        && data.keys().hasOnly(['initialized', 'seededBy', 'updatedAt']);
+    }
+
+    function isValidAuditLog(data) {
+      return isValidId(data.id)
+        && isReqString(data, 'waktu', 1, 64)
+        && isReqString(data, 'actorNama', 1, 120)
+        && isOptString(data, 'actorEmail', 160)
+        && isValidRole(data.actorRole)
+        && data.aksi in ['LOGIN', 'TAMBAH', 'UBAH', 'HAPUS', 'IMPORT', 'EXPORT', 'BACKUP', 'RESTORE', 'VERIFIKASI']
+        && isReqString(data, 'modul', 1, 80)
+        && isReqString(data, 'deskripsi', 1, 500)
+        && data.keys().hasOnly(['id', 'waktu', 'actorNama', 'actorEmail', 'actorRole', 'aksi', 'modul', 'deskripsi']);
+    }
+
+    function isValidBackup(data) {
+      return isValidId(data.id)
+        && isReqString(data, 'namaFile', 1, 200)
+        && isReqString(data, 'tanggal', 1, 64)
+        && isReqString(data, 'actorNama', 1, 120)
+        && data.jumlahAlumni is number && data.jumlahAlumni >= 0
+        && data.ukuranKb is number && data.ukuranKb >= 0
+        && data.keys().hasOnly(['id', 'namaFile', 'tanggal', 'actorNama', 'jumlahAlumni', 'ukuranKb']);
+    }
+
+    // ---- Collection Rules ----
+    match /staffEmails/{email} {
+      allow get: if isVerified() && (email == userEmailLower() || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidEmail(email)
+        && incoming().email.lower() == email
+        && isValidStaffEmail(incoming());
+      allow update: if isSuperAdmin()
+        && isValidEmail(email)
+        && incoming().email.lower() == email
+        && isValidStaffEmail(incoming());
+      allow delete: if isSuperAdmin() && email != 'muhsakir844@gmail.com';
+    }
+
+    match /appUsers/{userId} {
+      allow get: if isSuperAdmin() && isValidId(userId);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(userId)
+        && incoming().id == userId
+        && isValidAppUser(incoming());
+      allow update: if isSuperAdmin()
+        && isValidId(userId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && isValidAppUser(incoming());
+      allow delete: if isSuperAdmin() && isValidId(userId);
+    }
+
+    match /alumni/{alumniId} {
+      allow get: if isValidId(alumniId) && (
+        isStaff()
+        || (isAlumniUser() && (
+          ('alumniId' in staffGrant() && staffGrant().alumniId == alumniId)
+          || existing().email == userEmailLower()
+        ))
+      );
+      allow list: if isStaff()
+        || (isAlumniUser() && resource.data.email == userEmailLower());
+      allow create: if isStaff()
+        && isValidId(alumniId)
+        && incoming().id == alumniId
+        && isValidAlumni(incoming());
+      allow update: if isValidAlumni(incoming())
+        && isValidId(alumniId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          isStaff()
+          || (
+            isAlumniUser()
+            && (
+              ('alumniId' in staffGrant() && staffGrant().alumniId == alumniId)
+              || existing().email == userEmailLower()
+            )
+            && incoming().nia == existing().nia
+            && incoming().statusVerifikasi == existing().statusVerifikasi
+          )
+        );
+      allow delete: if isAdmin() && isValidId(alumniId);
+    }
+
+    match /settings/institution {
+      allow get: if isAuthorizedUser();
+      allow create, update: if isAdmin() && isValidInstitution(incoming());
+      allow delete: if false;
+    }
+
+    match /settings/invitation {
+      allow get: if isStaff();
+      allow create, update: if isStaff() && isValidInvitation(incoming());
+      allow delete: if false;
+    }
+
+    match /settings/masterData {
+      allow get: if isAuthorizedUser();
+      allow create, update: if isAdmin() && isValidMasterData(incoming());
+      allow delete: if false;
+    }
+
+    match /settings/meta {
+      allow get: if isAuthorizedUser();
+      allow create, update: if isSuperAdmin() && isValidMeta(incoming());
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAuthorizedUser()
+        && isValidId(logId)
+        && incoming().id == logId
+        && isValidAuditLog(incoming());
+      allow update: if false;
+      allow delete: if isSuperAdmin() && isValidId(logId);
+    }
+
+    match /backups/{backupId} {
+      allow get: if isSuperAdmin() && isValidId(backupId);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin()
+        && isValidId(backupId)
+        && incoming().id == backupId
+        && isValidBackup(incoming());
+      allow update: if false;
+      allow delete: if isSuperAdmin() && isValidId(backupId);
+    }
+  }
+}

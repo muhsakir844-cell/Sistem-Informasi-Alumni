@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "StaffEmailGrant": {
+      "title": "Staff Email Role Grant",
+      "description": "Mapping of verified Google email address to RBAC role for Firestore security rules.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "nama": { "type": "string", "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": ["Super Administrator", "Administrator", "Operator", "Alumni"]
+        },
+        "aktif": { "type": "boolean" },
+        "alumniId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["email", "nama", "role", "aktif", "updatedAt"]
+    },
+    "AppUser": {
+      "title": "Application User",
+      "description": "User directory entry managed by Super Administrator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 80 },
+        "nama": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": {
+          "type": "string",
+          "enum": ["Super Administrator", "Administrator", "Operator", "Alumni"]
+        },
+        "passwordHash": { "type": "string", "maxLength": 160 },
+        "aktif": { "type": "boolean" },
+        "alumniId": { "type": "string", "maxLength": 128 },
+        "lastLogin": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "username", "nama", "email", "role", "aktif", "createdAt"]
+    },
+    "AlumniRecord": {
+      "title": "Alumni Record",
+      "description": "Complete digital alumni ledger entry (Sections A–F) for Pondok Pesantren Miftahul Ihsan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nia": { "type": "string", "maxLength": 40 },
+        "nisSebelumnya": { "type": "string", "maxLength": 60 },
+        "namaLengkap": { "type": "string", "maxLength": 160 },
+        "namaPanggilan": { "type": "string", "maxLength": 80 },
+        "jenisKelamin": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "tempatLahir": { "type": "string", "maxLength": 100 },
+        "tanggalLahir": { "type": "string", "maxLength": 20 },
+        "agama": { "type": "string", "maxLength": 40 },
+        "alamatLengkap": { "type": "string", "maxLength": 400 },
+        "desaKelurahan": { "type": "string", "maxLength": 100 },
+        "kecamatan": { "type": "string", "maxLength": 100 },
+        "kabupaten": { "type": "string", "maxLength": 100 },
+        "provinsi": { "type": "string", "maxLength": 100 },
+        "kodePos": { "type": "string", "maxLength": 20 },
+        "noWhatsapp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "fotoUrl": { "type": "string", "maxLength": 250000 },
+        "warnaMonogram": { "type": "string", "maxLength": 20 },
+        "tahunMasukPesantren": { "type": "number" },
+        "tahunKeluarPesantren": { "type": "number" },
+        "angkatan": { "type": "string", "maxLength": 80 },
+        "jenjangPesantren": { "type": "string", "maxLength": 100 },
+        "programPendidikan": { "type": "string", "maxLength": 100 },
+        "asalSekolah": { "type": "string", "maxLength": 160 },
+        "noIjazah": { "type": "string", "maxLength": 80 },
+        "tahunKelulusan": { "type": "number" },
+        "catatanKhususPesantren": { "type": "string", "maxLength": 600 },
+        "namaAyah": { "type": "string", "maxLength": 120 },
+        "namaIbu": { "type": "string", "maxLength": 120 },
+        "pekerjaanAyah": { "type": "string", "maxLength": 100 },
+        "pekerjaanIbu": { "type": "string", "maxLength": 100 },
+        "alamatOrangTua": { "type": "string", "maxLength": 400 },
+        "noWhatsappOrangTua": { "type": "string", "maxLength": 40 },
+        "pendidikanTerakhir": { "type": "string", "maxLength": 100 },
+        "namaPerguruanTinggi": { "type": "string", "maxLength": 160 },
+        "programStudi": { "type": "string", "maxLength": 120 },
+        "tahunMasukLanjut": { "type": "string", "maxLength": 20 },
+        "tahunLulusLanjut": { "type": "string", "maxLength": 20 },
+        "riwayatPendidikan": { "type": "array" },
+        "statusAlumni": {
+          "type": "string",
+          "enum": [
+            "Melanjutkan Kuliah",
+            "Bekerja",
+            "Berwirausaha",
+            "Mengabdi di Masyarakat",
+            "Melanjutkan Pendidikan Agama",
+            "Belum Bekerja"
+          ]
+        },
+        "statusPekerjaan": { "type": "string", "maxLength": 100 },
+        "namaInstansi": { "type": "string", "maxLength": 160 },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "bidangPekerjaan": { "type": "string", "maxLength": 100 },
+        "alamatTempatKerja": { "type": "string", "maxLength": 400 },
+        "kotaTempatKerja": { "type": "string", "maxLength": 100 },
+        "riwayatPekerjaan": { "type": "array" },
+        "statusPernikahan": { "type": "string", "maxLength": 40 },
+        "riwayatOrganisasi": { "type": "string", "maxLength": 600 },
+        "prestasi": { "type": "string", "maxLength": 600 },
+        "keterampilan": { "type": "string", "maxLength": 400 },
+        "aktivitasSosial": { "type": "string", "maxLength": 600 },
+        "catatanAlumni": { "type": "string", "maxLength": 800 },
+        "statusVerifikasi": { "type": "string", "enum": ["Terverifikasi", "Menunggu"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "nia", "namaLengkap", "jenisKelamin", "tahunKelulusan", "statusAlumni", "statusVerifikasi", "createdAt", "updatedAt"]
+    },
+    "InstitutionSettings": {
+      "title": "Institution Settings",
+      "description": "Letterhead, contacts, logo, and signatory settings for printed documents.",
+      "type": "object",
+      "properties": {
+        "namaYayasan": { "type": "string", "maxLength": 160 },
+        "namaLembaga": { "type": "string", "maxLength": 160 },
+        "namaSingkat": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 300 },
+        "nspp": { "type": "string", "maxLength": 60 },
+        "alamat": { "type": "string", "maxLength": 300 },
+        "kabupatenKota": { "type": "string", "maxLength": 100 },
+        "provinsi": { "type": "string", "maxLength": 100 },
+        "kodePos": { "type": "string", "maxLength": 20 },
+        "telepon": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "website": { "type": "string", "maxLength": 160 },
+        "jabatanPenandatangan": { "type": "string", "maxLength": 120 },
+        "namaPenandatangan": { "type": "string", "maxLength": 120 },
+        "niyPenandatangan": { "type": "string", "maxLength": 80 },
+        "kotaCetak": { "type": "string", "maxLength": 80 },
+        "logoUrl": { "type": "string", "maxLength": 250000 }
+      },
+      "required": ["namaLembaga"]
+    },
+    "InvitationConfig": {
+      "title": "Invitation Config",
+      "description": "Shared template settings for Pertemuan Akbar alumni invitation letters.",
+      "type": "object",
+      "properties": {
+        "judulAcara": { "type": "string", "maxLength": 200 },
+        "nomorSurat": { "type": "string", "maxLength": 100 },
+        "lampiran": { "type": "string", "maxLength": 100 },
+        "perihal": { "type": "string", "maxLength": 200 },
+        "tanggalSurat": { "type": "string", "maxLength": 30 },
+        "sapaanTujuan": { "type": "string", "maxLength": 60 },
+        "hariTanggalAcara": { "type": "string", "maxLength": 160 },
+        "waktuAcara": { "type": "string", "maxLength": 100 },
+        "tempatAcara": { "type": "string", "maxLength": 300 },
+        "agenda": { "type": "string", "maxLength": 2000 },
+        "penutup": { "type": "string", "maxLength": 1000 },
+        "gunakanPanitiaKustom": { "type": "boolean" },
+        "jabatanPanitia": { "type": "string", "maxLength": 120 },
+        "namaPanitia": { "type": "string", "maxLength": 120 },
+        "kontakPanitia": { "type": "string", "maxLength": 60 },
+        "tampilkanQr": { "type": "boolean" },
+        "tampilkanAlamatTujuan": { "type": "boolean" }
+      },
+      "required": ["judulAcara", "nomorSurat", "perihal"]
+    },
+    "MasterDataStore": {
+      "title": "Master Data Store",
+      "description": "Nine reference lookup categories stored as bounded arrays.",
+      "type": "object",
+      "properties": {
+        "angkatan": { "type": "array" },
+        "tahunMasuk": { "type": "array" },
+        "tahunLulus": { "type": "array" },
+        "jenjangPendidikan": { "type": "array" },
+        "programPendidikan": { "type": "array" },
+        "pekerjaan": { "type": "array" },
+        "provinsi": { "type": "array" },
+        "kabupatenKota": { "type": "array" },
+        "statusAlumni": { "type": "array" }
+      },
+      "required": [
+        "angkatan",
+        "tahunMasuk",
+        "tahunLulus",
+        "jenjangPendidikan",
+        "programPendidikan",
+        "pekerjaan",
+        "provinsi",
+        "kabupatenKota",
+        "statusAlumni"
+      ]
+    },
+    "MetaState": {
+      "title": "Meta State",
+      "description": "One-time initialization sentinel.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["initialized", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "Audit Log Entry",
+      "description": "Immutable activity record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "waktu": { "type": "string", "maxLength": 64 },
+        "actorNama": { "type": "string", "maxLength": 120 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "actorRole": {
+          "type": "string",
+          "enum": ["Super Administrator", "Administrator", "Operator", "Alumni"]
+        },
+        "aksi": {
+          "type": "string",
+          "enum": ["LOGIN", "TAMBAH", "UBAH", "HAPUS", "IMPORT", "EXPORT", "BACKUP", "RESTORE", "VERIFIKASI"]
+        },
+        "modul": { "type": "string", "maxLength": 80 },
+        "deskripsi": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "waktu", "actorNama", "actorRole", "aksi", "modul", "deskripsi"]
+    },
+    "BackupEntry": {
+      "title": "Backup Entry",
+      "description": "Metadata record of downloaded database backups.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "namaFile": { "type": "string", "maxLength": 200 },
+        "tanggal": { "type": "string", "maxLength": 64 },
+        "actorNama": { "type": "string", "maxLength": 120 },
+        "jumlahAlumni": { "type": "number" },
+        "ukuranKb": { "type": "number" }
+      },
+      "required": ["id", "namaFile", "tanggal", "actorNama", "jumlahAlumni", "ukuranKb"]
+    }
+  },
+  "firestore": {
+    "/staffEmails/{email}": {
+      "schema": { "$ref": "#/entities/StaffEmailGrant" },
+      "description": "Verified Google email role grants for RBAC enforcement."
+    },
+    "/appUsers/{userId}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "User management directory records."
+    },
+    "/alumni/{alumniId}": {
+      "schema": { "$ref": "#/entities/AlumniRecord" },
+      "description": "Digital alumni ledger records."
+    },
+    "/settings/institution": {
+      "schema": { "$ref": "#/entities/InstitutionSettings" },
+      "description": "Shared institution profile and letterhead settings."
+    },
+    "/settings/invitation": {
+      "schema": { "$ref": "#/entities/InvitationConfig" },
+      "description": "Shared Pertemuan Akbar invitation settings."
+    },
+    "/settings/masterData": {
+      "schema": { "$ref": "#/entities/MasterDataStore" },
+      "description": "Shared reference master data arrays."
+    },
+    "/settings/meta": {
+      "schema": { "$ref": "#/entities/MetaState" },
+      "description": "Initialization sentinel document."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only system audit trail."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupEntry" },
+      "description": "Database backup history records."
+    }
+  }
+}
