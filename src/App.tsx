@@ -46,13 +46,15 @@ import {
 import {
   appendAuditLogDoc,
   appendBackupDoc,
+  BatchImportResult,
   BOOTSTRAPPED_ADMIN_EMAIL,
   deleteAlumniDoc,
   deleteUserAndGrantDoc,
+  extractFirestoreErrorMessage,
   LocalMigrationBundle,
   publishBundleToFirestore,
   readLocalMigrationBundle,
-  saveAlumniBatchDocs,
+  saveAlumniBatchWithResult,
   saveAlumniDoc,
   saveInstitutionDoc,
   saveInvitationDoc,
@@ -245,7 +247,8 @@ export default function App() {
           'error'
         );
       } else {
-        notify(fallbackMsg, 'error');
+        const detail = extractFirestoreErrorMessage(err);
+        notify(detail ? `${fallbackMsg} (${detail})` : fallbackMsg, 'error');
       }
       console.error(err);
     },
@@ -721,21 +724,28 @@ export default function App() {
 
   const handleImportBatch = async (
     records: AlumniRecord[],
-    fileName: string
-  ): Promise<boolean> => {
-    try {
-      await saveAlumniBatchDocs(records);
+    fileName: string,
+    onProgress?: (processed: number, total: number) => void
+  ): Promise<BatchImportResult> => {
+    const res = await saveAlumniBatchWithResult(records, onProgress);
+    if (res.savedRecords.length > 0) {
       logAction(
         'IMPORT',
         'Import Excel',
-        `Mengimpor ${records.length} data alumni dari file ${fileName}`
+        `Mengimpor ${res.savedRecords.length} data alumni dari file ${fileName}${res.failed.length > 0 ? ` (${res.failed.length} gagal)` : ''}`
       );
-      notify(`Berhasil mengimpor ${records.length} data alumni ke database online.`);
-      return true;
-    } catch (err) {
-      reportWriteError(err, 'Gagal mengimpor data ke database online.');
-      return false;
     }
+    if (res.failed.length === 0) {
+      notify(`Berhasil mengimpor ${res.savedRecords.length} data alumni ke database online.`);
+    } else if (res.savedRecords.length > 0) {
+      notify(
+        `Berhasil menyimpan ${res.savedRecords.length} data, ${res.failed.length} gagal: ${res.firstError}`,
+        'error'
+      );
+    } else {
+      notify(`Gagal mengimpor data: ${res.firstError}`, 'error');
+    }
+    return res;
   };
 
   const handleSaveUser = async (user: AppUser, isEdit: boolean) => {

@@ -9,6 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AlumniRecord, MasterDataStore } from '../types';
+import { BatchImportResult } from '../services/firestoreSync';
 import {
   downloadExcelTemplate,
   exportAlumniToExcel,
@@ -19,7 +20,11 @@ import {
 interface ImportExportViewProps {
   alumni: AlumniRecord[];
   masterData: MasterDataStore;
-  onImportBatch: (records: AlumniRecord[], fileName: string) => Promise<boolean>;
+  onImportBatch: (
+    records: AlumniRecord[],
+    fileName: string,
+    onProgress?: (processed: number, total: number) => void
+  ) => Promise<BatchImportResult>;
   onPrintReport: (records: AlumniRecord[], filterSummary: string) => void;
   notify: (text: string, type?: 'success' | 'info' | 'error') => void;
 }
@@ -36,6 +41,7 @@ export function ImportExportView({
   const [previewRows, setPreviewRows] = useState<ImportPreviewRow[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState('');
   const [importError, setImportError] = useState('');
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [exportAngkatan, setExportAngkatan] = useState('');
@@ -105,22 +111,36 @@ export function ImportExportView({
       return;
     }
     setIsSaving(true);
+    setSaveProgress(`0/${rowsToSave.length}`);
     setImportError('');
     try {
-      const ok = await onImportBatch(
+      const result = await onImportBatch(
         rowsToSave.map((r) => r.record),
-        selectedFileName || 'import.xlsx'
+        selectedFileName || 'import.xlsx',
+        (processed, total) => setSaveProgress(`${processed}/${total}`)
       );
-      if (ok) {
+      if (result.failed.length === 0) {
         setPreviewRows([]);
         setSelectedFileName('');
       } else {
+        setPreviewRows(
+          result.failed.map((f, idx) => ({
+            rowNum: idx + 1,
+            status: 'error',
+            reason: f.error,
+            record: f.record,
+          }))
+        );
         setImportError(
-          'Data gagal disimpan ke database online. Pastikan Anda login sebagai Super Administrator, Administrator, atau Operator serta koneksi internet aktif, lalu coba klik Simpan kembali.'
+          `${result.savedRecords.length} data tersimpan, ${result.failed.length} data gagal disimpan. Penyebab: ${result.firstError}`
         );
       }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setImportError(`Gagal menyimpan ke database online: ${msg}`);
     } finally {
       setIsSaving(false);
+      setSaveProgress('');
     }
   };
 
@@ -380,7 +400,9 @@ export function ImportExportView({
                 onClick={() => void handleCommitImport()}
                 className="cursor-pointer rounded-md bg-[#14532D] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#0E3A20] disabled:opacity-60"
               >
-                {isSaving ? 'Menyimpan ke Cloud...' : 'Simpan ke Buku Induk'}
+                {isSaving
+                  ? `Menyimpan ${saveProgress}...`
+                  : 'Simpan ke Buku Induk'}
               </button>
             </div>
           </div>

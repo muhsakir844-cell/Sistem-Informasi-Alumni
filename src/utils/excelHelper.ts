@@ -385,15 +385,27 @@ export async function parseAlumniImportFile(
     throw new Error('File tidak memiliki sheet/lembar data.');
   }
 
-  // Prefer data sheet (skip guide sheet if placed first accidentally)
-  const targetSheetName =
-    wb.SheetNames.find((n) => !n.toLowerCase().includes('petunjuk')) ?? wb.SheetNames[0];
-  const sheet = wb.Sheets[targetSheetName];
-  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    defval: '',
-    raw: true,
-  });
+  // Prefer first non-guide sheet that actually has data rows (>= 2 non-empty rows)
+  const candidateNames = wb.SheetNames.filter((n) => !n.toLowerCase().includes('petunjuk'));
+  let targetSheetName = candidateNames[0] ?? wb.SheetNames[0];
+  let matrix: unknown[][] = [];
+  for (const name of candidateNames.length > 0 ? candidateNames : wb.SheetNames) {
+    const candidateSheet = wb.Sheets[name];
+    const candidateMatrix = XLSX.utils.sheet_to_json<unknown[]>(candidateSheet, {
+      header: 1,
+      defval: '',
+      raw: true,
+    });
+    const nonEmptyCount = candidateMatrix.filter(
+      (row) => Array.isArray(row) && row.some((c) => String(c ?? '').trim().length > 0)
+    ).length;
+    if (nonEmptyCount >= 2 || matrix.length === 0) {
+      targetSheetName = name;
+      matrix = candidateMatrix;
+      if (nonEmptyCount >= 2) break;
+    }
+  }
+  void targetSheetName;
 
   if (matrix.length === 0) {
     return [];

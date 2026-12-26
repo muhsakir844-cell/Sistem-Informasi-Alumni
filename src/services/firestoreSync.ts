@@ -198,19 +198,74 @@ export async function deleteAlumniDoc(id: string): Promise<void> {
   }
 }
 
-export async function saveAlumniBatchDocs(records: AlumniRecord[]): Promise<void> {
-  const CHUNK = 350;
+export interface BatchImportResult {
+  savedRecords: AlumniRecord[];
+  failed: Array<{ record: AlumniRecord; error: string }>;
+  firstError: string;
+}
+
+export function extractFirestoreErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
   try {
-    for (let i = 0; i < records.length; i += CHUNK) {
+    const parsed = JSON.parse(raw) as { error?: string; path?: string };
+    if (parsed && typeof parsed.error === 'string') {
+      return parsed.path ? `${parsed.error} (path: ${parsed.path})` : parsed.error;
+    }
+  } catch {
+    // Plain error string
+  }
+  return raw;
+}
+
+export async function saveAlumniBatchDocs(records: AlumniRecord[]): Promise<void> {
+  const res = await saveAlumniBatchWithResult(records);
+  if (res.failed.length > 0 && res.savedRecords.length === 0) {
+    throw new Error(res.firstError || 'Gagal menyimpan data alumni ke database online.');
+  }
+}
+
+export async function saveAlumniBatchWithResult(
+  records: AlumniRecord[],
+  onProgress?: (processed: number, total: number) => void
+): Promise<BatchImportResult> {
+  const CHUNK = 20;
+  const savedRecords: AlumniRecord[] = [];
+  const failed: Array<{ record: AlumniRecord; error: string }> = [];
+  let firstError = '';
+  let processed = 0;
+
+  for (let i = 0; i < records.length; i += CHUNK) {
+    const slice = records.slice(i, i + CHUNK);
+    try {
       const batch = writeBatch(db);
-      for (const rec of records.slice(i, i + CHUNK)) {
-        batch.set(doc(db, 'alumni', rec.id), sanitizeAlumniForFirestore(rec));
+      for (const rec of slice) {
+        const clean = sanitizeAlumniForFirestore(rec);
+        batch.set(doc(db, 'alumni', clean.id), clean);
       }
       await batch.commit();
+      savedRecords.push(...slice);
+      processed += slice.length;
+      onProgress?.(processed, records.length);
+    } catch (batchErr) {
+      // Fallback: save row-by-row so valid rows still succeed and exact failing row/reason is captured
+      console.warn('Batch write failed, falling back to per-row save:', batchErr);
+      for (const rec of slice) {
+        const clean = sanitizeAlumniForFirestore(rec);
+        try {
+          await setDoc(doc(db, 'alumni', clean.id), clean);
+          savedRecords.push(rec);
+        } catch (rowErr) {
+          const msg = extractFirestoreErrorMessage(rowErr);
+          if (!firstError) firstError = msg;
+          failed.push({ record: rec, error: msg });
+        }
+        processed += 1;
+        onProgress?.(processed, records.length);
+      }
     }
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, 'alumni');
   }
+
+  return { savedRecords, failed, firstError };
 }
 
 export async function saveInstitutionDoc(inst: InstitutionSettings): Promise<void> {
