@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, Pencil, Plus, Trash2, UserCheck, UserX, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Pencil, Plus, Trash2, UserCheck, UserX, X } from 'lucide-react';
 import { AlumniRecord, AppUser, UserRole } from '../types';
 import { formatDateTimeID, generateId, hashPassword } from '../utils/security';
 
@@ -36,6 +36,8 @@ export function UsersView({
   const [password, setPassword] = useState('');
   const [alumniId, setAlumniId] = useState('');
   const [aktif, setAktif] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const openAdd = () => {
@@ -47,6 +49,8 @@ export function UsersView({
     setPassword('');
     setAlumniId('');
     setAktif(true);
+    setShowPassword(false);
+    setFormError('');
     setModalOpen(true);
   };
 
@@ -59,44 +63,56 @@ export function UsersView({
     setPassword('');
     setAlumniId(u.alumniId ?? '');
     setAktif(u.aktif);
+    setShowPassword(false);
+    setFormError('');
     setModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !nama.trim() || !email.trim()) {
-      notify('Username, nama, dan email wajib diisi.', 'error');
+    setFormError('');
+    const cleanUsername = username.trim();
+    const cleanNama = nama.trim();
+    const cleanEmail = email.trim();
+
+    if (!cleanUsername || !cleanNama || !cleanEmail) {
+      setFormError('Username, nama lengkap, dan email wajib diisi.');
+      return;
+    }
+    if (/\s/.test(cleanUsername)) {
+      setFormError('Username tidak boleh mengandung spasi.');
       return;
     }
     const dup = users.find(
       (u) =>
-        u.username.toLowerCase() === username.trim().toLowerCase() &&
+        u.username.toLowerCase() === cleanUsername.toLowerCase() &&
         u.id !== editing?.id
     );
     if (dup) {
-      notify('Username sudah digunakan oleh akun lain.', 'error');
+      setFormError('Username sudah digunakan oleh akun lain.');
       return;
     }
     if (!editing && password.length < 6) {
-      notify('Kata sandi minimal 6 karakter untuk akun baru.', 'error');
+      setFormError('Kata sandi minimal 6 karakter untuk akun baru.');
       return;
     }
     if (editing && password && password.length < 6) {
-      notify('Kata sandi baru minimal 6 karakter.', 'error');
+      setFormError('Kata sandi baru minimal 6 karakter.');
       return;
     }
 
     setIsSaving(true);
     try {
-      const passwordHash = password
+      const passwordChanged = password.length > 0;
+      const passwordHash = passwordChanged
         ? await hashPassword(password)
         : editing!.passwordHash;
 
       const userRecord: AppUser = {
         id: editing ? editing.id : generateId('usr'),
-        username: username.trim(),
-        nama: nama.trim(),
-        email: email.trim(),
+        username: cleanUsername,
+        nama: cleanNama,
+        email: cleanEmail,
         role,
         passwordHash,
         aktif,
@@ -105,6 +121,9 @@ export function UsersView({
         createdAt: editing ? editing.createdAt : new Date().toISOString(),
       };
       onSaveUser(userRecord, Boolean(editing));
+      if (editing && passwordChanged) {
+        notify(`Password untuk akun "${cleanUsername}" telah diperbarui.`, 'info');
+      }
       setModalOpen(false);
     } finally {
       setIsSaving(false);
@@ -274,6 +293,11 @@ export function UsersView({
             </div>
 
             <div className="space-y-4 p-5">
+              {formError && (
+                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {formError}
+                </p>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#3B463C]">
@@ -282,6 +306,7 @@ export function UsersView({
                   <input
                     type="text"
                     required
+                    autoComplete="off"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     className={`${inputCls} font-mono`}
@@ -356,13 +381,24 @@ export function UsersView({
                     ? 'Kata Sandi Baru (kosongkan jika tidak diubah)'
                     : 'Kata Sandi * (minimal 6 karakter)'}
                 </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={inputCls}
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimal 6 karakter"
+                    className={`${inputCls} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Sembunyikan sandi' : 'Lihat sandi'}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-[#556056] hover:text-[#14532D]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#3B463C]">

@@ -18,9 +18,10 @@ export async function hashPassword(plain: string): Promise<string> {
     try {
       const encoder = new TextEncoder();
       const buf = await crypto.subtle.digest('SHA-256', encoder.encode(`mi_salt_2026:${plain}`));
-      return Array.from(new Uint8Array(buf))
+      const hex = Array.from(new Uint8Array(buf))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
+      return `sha256_${hex}`;
     } catch {
       return fallbackDigest(`mi_salt_2026:${plain}`);
     }
@@ -40,7 +41,11 @@ export async function verifyPassword(plain: string, storedHash: string): Promise
     return fallbackDigest(`mi_salt_2026:${plain}`) === storedHash;
   }
   const hashed = await hashPassword(plain);
-  return hashed === storedHash;
+  if (storedHash.startsWith('sha256_')) {
+    return hashed === storedHash;
+  }
+  // Backwards compatibility with previously saved unprefixed 64-char SHA-256 hex hashes
+  return hashed === `sha256_${storedHash}` || hashed === storedHash;
 }
 
 export function generateId(prefix: string): string {

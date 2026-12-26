@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 export function useLocalStorageState<T>(
   key: string,
@@ -16,13 +16,23 @@ export function useLocalStorageState<T>(
     return initialValue;
   });
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors gracefully
-    }
-  }, [key, state]);
+  const setPersistedState: React.Dispatch<React.SetStateAction<T>> = useCallback(
+    (value) => {
+      setState((prev) => {
+        const next =
+          typeof value === 'function'
+            ? (value as (prevState: T) => T)(prev)
+            : value;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors gracefully
+        }
+        return next;
+      });
+    },
+    [key]
+  );
 
-  return [state, setState];
+  return [state, setPersistedState];
 }
