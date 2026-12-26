@@ -19,7 +19,7 @@ import {
 interface ImportExportViewProps {
   alumni: AlumniRecord[];
   masterData: MasterDataStore;
-  onImportBatch: (records: AlumniRecord[], fileName: string) => void;
+  onImportBatch: (records: AlumniRecord[], fileName: string) => Promise<boolean>;
   onPrintReport: (records: AlumniRecord[], filterSummary: string) => void;
   notify: (text: string, type?: 'success' | 'info' | 'error') => void;
 }
@@ -35,6 +35,8 @@ export function ImportExportView({
   const [selectedFileName, setSelectedFileName] = useState('');
   const [previewRows, setPreviewRows] = useState<ImportPreviewRow[]>([]);
   const [isParsing, setIsParsing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [importError, setImportError] = useState('');
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [exportAngkatan, setExportAngkatan] = useState('');
   const [exportTahun, setExportTahun] = useState('');
@@ -60,20 +62,31 @@ export function ImportExportView({
     const file = e.target.files?.[0];
     if (!file) return;
     setIsParsing(true);
+    setImportError('');
     setSelectedFileName(file.name);
     try {
       const rows = await parseAlumniImportFile(file, alumni);
       setPreviewRows(rows);
       if (rows.length === 0) {
-        notify('File berhasil dibaca tetapi tidak ada baris data.', 'info');
+        const msg = 'File berhasil dibaca tetapi tidak ada baris data alumni yang terisi.';
+        setImportError(msg);
+        notify(msg, 'info');
       } else {
-        notify(`Preview siap: ${rows.length} baris berhasil divalidasi.`, 'success');
+        const validCount = rows.filter((r) => r.status === 'valid').length;
+        const dupCount = rows.filter((r) => r.status === 'duplicate').length;
+        const errCount = rows.filter((r) => r.status === 'error').length;
+        notify(
+          `Preview siap: ${validCount} valid, ${dupCount} duplikat, ${errCount} error.`,
+          validCount > 0 ? 'success' : 'info'
+        );
       }
     } catch (err) {
-      notify(
-        err instanceof Error ? err.message : 'Gagal membaca file Excel/CSV.',
-        'error'
-      );
+      const msg =
+        err instanceof Error
+          ? `Gagal membaca file: ${err.message}`
+          : 'Gagal membaca file Excel/CSV. Pastikan file tidak rusak atau terproteksi sandi.';
+      setImportError(msg);
+      notify(msg, 'error');
       setPreviewRows([]);
     } finally {
       setIsParsing(false);
@@ -81,20 +94,34 @@ export function ImportExportView({
     }
   };
 
-  const handleCommitImport = () => {
+  const handleCommitImport = async () => {
     const rowsToSave = previewRows.filter(
       (r) => r.status === 'valid' || (!skipDuplicates && r.status === 'duplicate')
     );
     if (rowsToSave.length === 0) {
-      notify('Tidak ada data valid untuk diimpor.', 'info');
+      const msg = 'Tidak ada baris valid untuk disimpan. Periksa kolom bertanda Error atau Duplikat.';
+      setImportError(msg);
+      notify(msg, 'info');
       return;
     }
-    onImportBatch(
-      rowsToSave.map((r) => r.record),
-      selectedFileName || 'import.xlsx'
-    );
-    setPreviewRows([]);
-    setSelectedFileName('');
+    setIsSaving(true);
+    setImportError('');
+    try {
+      const ok = await onImportBatch(
+        rowsToSave.map((r) => r.record),
+        selectedFileName || 'import.xlsx'
+      );
+      if (ok) {
+        setPreviewRows([]);
+        setSelectedFileName('');
+      } else {
+        setImportError(
+          'Data gagal disimpan ke database online. Pastikan Anda login sebagai Super Administrator, Administrator, atau Operator serta koneksi internet aktif, lalu coba klik Simpan kembali.'
+        );
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleExportAll = () => {
@@ -185,8 +212,13 @@ export function ImportExportView({
           </div>
 
           <p className="mt-3 text-[11px] text-[#6B766C]">
-            Tip: Biarkan kolom <span className="font-mono">NIA</span> kosong agar sistem membuat Nomor Induk Alumni secara otomatis.
+            Tip: Biarkan kolom <span className="font-mono">NIA</span> kosong agar sistem membuat Nomor Induk Alumni otomatis. Mendukung file <span className="font-mono">.xlsx</span>, <span className="font-mono">.xls</span>, dan <span className="font-mono">.csv</span> (koma atau titik koma).
           </p>
+          {importError && (
+            <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed font-medium text-red-700">
+              {importError}
+            </div>
+          )}
         </section>
 
         {/* Export Card */}
@@ -332,20 +364,23 @@ export function ImportExportView({
               </label>
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={() => {
                   setPreviewRows([]);
                   setSelectedFileName('');
+                  setImportError('');
                 }}
-                className="cursor-pointer rounded-md border border-[#CBD3C4] bg-white px-3 py-1.5 text-xs font-medium text-[#556056] hover:bg-[#ECEEE8]"
+                className="cursor-pointer rounded-md border border-[#CBD3C4] bg-white px-3 py-1.5 text-xs font-medium text-[#556056] hover:bg-[#ECEEE8] disabled:opacity-50"
               >
                 Batalkan
               </button>
               <button
                 type="button"
-                onClick={handleCommitImport}
-                className="cursor-pointer rounded-md bg-[#14532D] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#0E3A20]"
+                disabled={isSaving}
+                onClick={() => void handleCommitImport()}
+                className="cursor-pointer rounded-md bg-[#14532D] px-4 py-1.5 text-xs font-semibold whitespace-nowrap text-white hover:bg-[#0E3A20] disabled:opacity-60"
               >
-                Simpan ke Buku Induk
+                {isSaving ? 'Menyimpan ke Cloud...' : 'Simpan ke Buku Induk'}
               </button>
             </div>
           </div>

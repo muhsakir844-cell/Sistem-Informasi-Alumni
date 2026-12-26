@@ -43,9 +43,16 @@ function clampStr(v: unknown, max: number): string {
 export function sanitizeAlumniForFirestore(rec: AlumniRecord): AlumniRecord {
   const safeFoto =
     rec.fotoUrl && rec.fotoUrl.length <= 240000 ? rec.fotoUrl : undefined;
+  const clampYear = (val: unknown, fallback: number): number => {
+    const n = Number(val);
+    if (Number.isFinite(n) && n >= 1900 && n <= 2100) return Math.round(n);
+    return fallback;
+  };
+  const safeTahunLulus = clampYear(rec.tahunKelulusan, 2024);
+  const safeId = String(rec.id || '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 128) || `alm-${Date.now().toString(36)}`;
   const base: AlumniRecord = {
-    id: rec.id,
-    nia: clampStr(rec.nia, 40),
+    id: safeId,
+    nia: clampStr(rec.nia, 40) || `MI-${safeTahunLulus}-0001`,
     nisSebelumnya: clampStr(rec.nisSebelumnya, 60),
     namaLengkap: clampStr(rec.namaLengkap, 160),
     namaPanggilan: clampStr(rec.namaPanggilan, 80),
@@ -62,14 +69,14 @@ export function sanitizeAlumniForFirestore(rec: AlumniRecord): AlumniRecord {
     noWhatsapp: clampStr(rec.noWhatsapp, 40),
     email: clampStr(rec.email, 160).trim().toLowerCase(),
     warnaMonogram: clampStr(rec.warnaMonogram || '#14532D', 20),
-    tahunMasukPesantren: Number(rec.tahunMasukPesantren) || 2020,
-    tahunKeluarPesantren: Number(rec.tahunKeluarPesantren) || Number(rec.tahunKelulusan) || 2024,
+    tahunMasukPesantren: clampYear(rec.tahunMasukPesantren, Math.max(1900, safeTahunLulus - 6)),
+    tahunKeluarPesantren: clampYear(rec.tahunKeluarPesantren, safeTahunLulus),
     angkatan: clampStr(rec.angkatan, 80),
     jenjangPesantren: clampStr(rec.jenjangPesantren, 100),
     programPendidikan: clampStr(rec.programPendidikan, 100),
     asalSekolah: clampStr(rec.asalSekolah, 160),
     noIjazah: clampStr(rec.noIjazah, 80),
-    tahunKelulusan: Number(rec.tahunKelulusan) || 2024,
+    tahunKelulusan: safeTahunLulus,
     catatanKhususPesantren: clampStr(rec.catatanKhususPesantren, 600),
     namaAyah: clampStr(rec.namaAyah, 120),
     namaIbu: clampStr(rec.namaIbu, 120),

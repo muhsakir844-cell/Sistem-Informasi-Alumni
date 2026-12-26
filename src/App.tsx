@@ -719,7 +719,10 @@ export default function App() {
     }
   };
 
-  const handleImportBatch = async (records: AlumniRecord[], fileName: string) => {
+  const handleImportBatch = async (
+    records: AlumniRecord[],
+    fileName: string
+  ): Promise<boolean> => {
     try {
       await saveAlumniBatchDocs(records);
       logAction(
@@ -728,8 +731,10 @@ export default function App() {
         `Mengimpor ${records.length} data alumni dari file ${fileName}`
       );
       notify(`Berhasil mengimpor ${records.length} data alumni ke database online.`);
+      return true;
     } catch (err) {
       reportWriteError(err, 'Gagal mengimpor data ke database online.');
+      return false;
     }
   };
 
@@ -1093,7 +1098,7 @@ export default function App() {
             <ImportExportView
               alumni={alumni}
               masterData={masterData}
-              onImportBatch={(records, fileName) => void handleImportBatch(records, fileName)}
+              onImportBatch={handleImportBatch}
               onPrintReport={openReportPrint}
               notify={notify}
             />
