@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -162,6 +162,36 @@ export default function App() {
 
   const [activeRoute, setActiveRoute] = useState<AppRoute>('dashboard');
   const [showLogin, setShowLogin] = useState(false);
+
+  // One-time restore of default Super Administrator account requested by user
+  useEffect(() => {
+    const flagKey = 'bid_mi_superadmin_restored_v2';
+    try {
+      if (window.localStorage.getItem(flagKey) === '1') return;
+      const defaultSuper = INITIAL_USERS[0];
+      setUsers((prev) => {
+        const exists = prev.some((u) => u.id === defaultSuper.id);
+        if (exists) {
+          return prev.map((u) =>
+            u.id === defaultSuper.id
+              ? {
+                  ...u,
+                  username: defaultSuper.username,
+                  email: defaultSuper.email,
+                  role: 'Super Administrator',
+                  passwordHash: defaultSuper.passwordHash,
+                  aktif: true,
+                }
+              : u
+          );
+        }
+        return [defaultSuper, ...prev];
+      });
+      window.localStorage.setItem(flagKey, '1');
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [setUsers]);
 
   // Shared modals & selection state
   const [wizardOpen, setWizardOpen] = useState(false);
